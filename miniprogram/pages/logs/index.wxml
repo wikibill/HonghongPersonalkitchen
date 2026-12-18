@@ -18,12 +18,12 @@
 </template>
 
 <view wx:if="{{loaded}}" class="logs">
-  <!-- 做饭日历：默认收起，只显示一周；展开看整月，左右滑换月。 -->
+  <!-- 做饭日历：完整展示整月，支持左右滑/箭头切月；做完饭的日期以高级黑棕色圆圈高亮 -->
   <view class="card calendar">
     <view class="cal-head">
-      <view wx:if="{{calOpen}}" class="cal-arrow hit" bindtap="onPrevMonth" hover-class="tap" hover-stay-time="100"><view class="css-arrow-left"></view></view>
+      <view class="cal-arrow hit" bindtap="onPrevMonth" hover-class="tap" hover-stay-time="100"><view class="css-arrow-left"></view></view>
       <view class="cal-title">{{cal.title}}</view>
-      <view wx:if="{{calOpen}}" class="cal-arrow hit" bindtap="onNextMonth" hover-class="tap" hover-stay-time="100"><view class="css-arrow"></view></view>
+      <view class="cal-arrow hit" bindtap="onNextMonth" hover-class="tap" hover-stay-time="100"><view class="css-arrow"></view></view>
       <view class="pill cal-sum" bindtap="onOpenStats" hover-class="tap" hover-stay-time="100">总结</view>
     </view>
     <view class="cal-grid {{calAnim}}" bindtouchstart="onCalTouchStart" bindtouchend="onCalTouchEnd">
@@ -34,15 +34,11 @@
         <view wx:for="{{week.days}}" wx:key="key" wx:for-item="d"
               class="cal-day {{d.count ? 'cooked' : ''}} {{d.isToday ? 'today' : ''}} {{d.isFuture ? 'future' : ''}} {{d.date && d.date === selected ? 'selected' : ''}}"
               data-date="{{d.date}}" data-count="{{d.count}}" data-future="{{d.isFuture}}" bindtap="onTapDay" hover-class="tap" hover-stay-time="100">
-          <text class="cal-num">{{d.day}}</text>
-          <text wx:if="{{d.count > 1}}" class="cal-dot">{{d.count}}条</text>
-          <view wx:elif="{{d.count === 1}}" class="cal-dot-point"></view>
+          <view class="cal-circle">
+            <text class="cal-num">{{d.day}}</text>
+          </view>
         </view>
       </view>
-    </view>
-    <view class="cal-toggle" bindtap="onToggleCalendar" hover-class="tap" hover-stay-time="100">
-      <text>{{calOpen ? '收起' : '展开整月'}}</text>
-      <view class="cal-caret {{calOpen ? 'up' : ''}}"></view>
     </view>
   </view>
 

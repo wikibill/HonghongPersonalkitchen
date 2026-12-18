@@ -100,32 +100,13 @@ Page({
     const cards = dayLogs.map((l) => Object.assign(toLogCard(l, this.names, this.meals), { fresh: !!this.freshMeal && l.mealId === this.freshMeal }));
     this.setData({
       cal,
-      weeks: this.data.calOpen ? cal.weeks : [cal.weeks[this.focusWeek(cal)]],
+      weeks: cal.weeks,
       dayLogs: cards,
       dayTitle: selected ? `${dayText(timeOf(selected))} · ${dayLogs.length} 条做菜记录` : "",
     });
   },
 
-  // 收起时显示哪一周：选中的那天所在的那周，没选就是今天那周（都不在这个月就显示第一周）
-  focusWeek(cal) {
-    const focus = this.data.selected || dateValue(Date.now());
-    const i = cal.weeks.findIndex((w) => w.days.some((d) => d.date === focus));
-    return i >= 0 ? i : 0;
-  },
-
   // ---------- 日历 ----------
-
-  // 展开整月 / 收起成一周。收起时回到选中的那天（没选就是今天）所在的月份
-  onToggleCalendar() {
-    const calOpen = !this.data.calOpen;
-    if (!calOpen) {
-      const d = new Date(timeOf(this.data.selected || dateValue(Date.now())));
-      this.calYear = d.getFullYear();
-      this.calMonth = d.getMonth();
-    }
-    this.setData({ calOpen, calAnim: calOpen ? "unfold" : "" }); // 动画在 app.wxss
-    this.renderCalendar();
-  },
 
   onPrevMonth() {
     this.moveMonth(-1);
@@ -156,11 +137,11 @@ Page({
     this.touchStart = { x: t.clientX, y: t.clientY };
   },
 
-  // 展开时左右滑换月：往左滑看下个月，往右滑看上个月（斜着滑、滑得短都不算）
+  // 左右滑换月：往左滑看下个月，往右滑看上个月
   onCalTouchEnd(e) {
     const start = this.touchStart;
     this.touchStart = null;
-    if (!start || !this.data.calOpen) return;
+    if (!start) return;
     const t = e.changedTouches[0];
     const dx = t.clientX - start.x;
     const dy = t.clientY - start.y;
