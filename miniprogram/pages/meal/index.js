@@ -62,20 +62,19 @@ Page({
       wx.navigateBack();
       return;
     }
-    const plan = planService.getPlan();
-    const planned = dishes.filter((d) => plan.items[d._id]);
-    if (!planned.length) {
-      await ui.alert("菜篮是空的", "先去菜单点几道菜，做好了再来记");
-      wx.navigateBack();
-      return;
-    }
-    const order = plan.order;
-    if (!order || (options.orderId && options.orderId !== order.id)) {
-      // 点菜单撤掉了（可能是家人在别的手机上撤的）
+    const order = planService.getOrder(options.orderId);
+    if (!order) {
       await ui.alert(
         options.orderId ? "这张点菜单已结束" : "还没下单",
         options.orderId ? "回点菜单看看现在进行到哪了" : "先下单，做好了再来开饭"
       );
+      wx.navigateBack();
+      return;
+    }
+    const orderItems = order.items || {};
+    const planned = dishes.filter((d) => orderItems[d._id]);
+    if (!planned.length) {
+      await ui.alert("这张点菜单没有菜", "回点菜单看看");
       wx.navigateBack();
       return;
     }
@@ -90,13 +89,13 @@ Page({
     const someDone = planned.some((dish) => done[dish._id]);
     const started = new Set(session ? session.dishIds : []);
     this.photoUploads = new Map();
-    this.basket = plan.items;
+    this.basket = orderItems;
     this.order = order;
     this.setData({
       ready: true,
       dishes: planned.map((dish) => {
         const id = dish._id;
-        const availableQty = plan.items[id];
+        const availableQty = orderItems[id];
         if (!session) return servingDish(dish, availableQty, { checked: true });
         // 补勾未标记完成的菜时，也优先用开做时的份数。
         const entry = session.entries[id];

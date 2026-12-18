@@ -1,4 +1,6 @@
-// 同一本只有一张进行中的点菜单。下单、改单和开饭都以云上的菜篮为准。
+// 支持同一本同时存在多份独立的「点笺」（plan.orders）：
+// - plan.items 仅作为菜单页当前的待下单草稿车；确认下单后生成一份锁定点笺追加进 plan.orders，同时清空 plan.items，方便立刻再点第二份。
+// - 兼容旧版单份 plan.order 字段（自动归入 orders 数组，并保持 plan.order 指向最新一份）。
 const {
   db, _, fail, hash, randomId, writing, isCollectionMissing, findOne, countOf, scopeOf, belongs, planId, present, memberBook, runBookWrite,
 } = require("./common");
@@ -24,7 +26,27 @@ function orderOf(value) {
   return Object.assign({}, value, {
     id: validId(value.id) ? value.id : `legacy-${Number(value.no)}-${Number(value.orderedAt) || 0}`,
     revision: qtyOf(value.revision) || 1,
+    items: basketOf(value.items),
   });
+}
+
+function ordersOf(plan) {
+  const p = record(plan);
+  if (Array.isArray(p.orders)) {
+    return p.orders.map(orderOf).filter(Boolean);
+  }
+  const single = orderOf(p.order);
+  return single ? [single] : [];
+}
+
+function mergeOrderItems(orders, draftItems) {
+  const merged = Object.assign({}, basketOf(draftItems));
+  for (const order of orders) {
+    for (const [id, qty] of Object.entries(basketOf(order.items))) {
+      merged[id] = (merged[id] || 0) + qty;
+    }
+  }
+  return merged;
 }
 
 function readDate(value) {
@@ -52,13 +74,15 @@ function currentRef(transaction, book) {
   return transaction.collection("plans").doc(planId(book, "current"));
 }
 
-function assertOrder(plan, orderId, revision) {
-  const order = orderOf(plan.order);
-  if (!order || order.id !== orderId) throw fail("ORDER_GONE", "这张点菜单已经撤掉或开饭了");
+function findOrderIn(plan, orderId, revision) {
+  const list = ordersOf(plan);
+  const idx = list.findIndex((o) => o.id === orderId);
+  if (idx < 0) throw fail("ORDER_GONE", "这张点菜单已经撤掉或开饭了");
+  const order = list[idx];
   if (revision !== undefined && order.revision !== revision) {
     throw fail("ORDER_CHANGED", "家人刚改过这张点菜单，请重新确认");
   }
-  return order;
+  return { list, idx, order };
 }
 
 async function lastMealNo(book) {
@@ -71,6 +95,7 @@ async function lastMealNo(book) {
   }
 }
 
+// 确认下单：把当前草稿车 plan.items 封装为一份新的锁定点笺追加进 plan.orders，并清空 plan.items 以支持继续点下一份
 async function placeOrder(ctx, { bookId, info, expectedItems }) {
   const book = await memberBook(ctx, bookId);
   const last = await lastMealNo(book);
@@ -79,19 +104,30 @@ async function placeOrder(ctx, { bookId, info, expectedItems }) {
     const plan = (await ref.get()).data || {};
     const items = basketOf(plan.items);
     if (!Object.keys(items).length) throw fail("EMPTY_BASKET", "菜篮是空的，先去点几道菜");
-    if (orderOf(plan.order)) return { plan: present(plan), created: false };
     if (!sameBasket(items, basketOf(expectedItems))) {
       throw fail("BASKET_CHANGED", "菜篮刚变了，请重新确认要下单的菜");
     }
+    const existing = ordersOf(plan);
+    const maxOrderNo = existing.reduce((m, o) => Math.max(m, qtyOf(o.no)), 0);
     const order = Object.assign(fields(info), {
       id: randomId("o"),
       revision: 1,
-      no: Math.max(last, qtyOf(plan.lastMealNo)) + 1,
+      no: Math.max(last, qtyOf(plan.lastMealNo), maxOrderNo) + 1,
       items,
       orderedAt: Date.now(),
     });
-    await ref.update({ data: { order: _.set(order), updatedAt: Date.now() } });
-    return { plan: present(Object.assign({}, plan, { order })), created: true };
+    const nextOrders = existing.concat(order);
+    const now = Date.now();
+    await ref.update({
+      data: {
+        items: _.set({}),
+        orders: _.set(nextOrders),
+        order: _.set(order),
+        updatedAt: now,
+      },
+    });
+    const nextPlan = Object.assign({}, plan, { items: {}, orders: nextOrders, order });
+    return { plan: present(nextPlan), order, created: true };
   }));
 }
 
@@ -100,21 +136,48 @@ async function changeOrder(ctx, { bookId, orderId, revision, info }) {
   return db.runTransaction(async (transaction) => {
     const ref = currentRef(transaction, book);
     const plan = (await ref.get()).data || {};
-    const current = assertOrder(plan, orderId, revision);
-    const order = Object.assign({}, current, fields(info), { revision: current.revision + 1 });
-    await ref.update({ data: { order: _.set(order), updatedAt: Date.now() } });
-    return { plan: present(Object.assign({}, plan, { order })) };
+    const { list, idx, order: current } = findOrderIn(plan, orderId, revision);
+    const updated = Object.assign({}, current, fields(info), { revision: current.revision + 1 });
+    const nextOrders = list.slice();
+    nextOrders[idx] = updated;
+    const latest = nextOrders[nextOrders.length - 1];
+    await ref.update({
+      data: {
+        orders: _.set(nextOrders),
+        order: _.set(latest),
+        updatedAt: Date.now(),
+      },
+    });
+    return { plan: present(Object.assign({}, plan, { orders: nextOrders, order: latest })), order: updated };
   });
 }
 
+// 取消指定的一份点笺：直接从 plan.orders 中移除；若全部点笺都取消且草稿车为空，一并清空买菜勾选与临时项，让买菜角标立即归零
 async function cancelOrder(ctx, { bookId, orderId, revision }) {
   const book = await memberBook(ctx, bookId);
   return db.runTransaction(async (transaction) => {
     const ref = currentRef(transaction, book);
     const plan = (await ref.get()).data || {};
-    assertOrder(plan, orderId, revision);
-    await ref.update({ data: { order: _.remove(), updatedAt: Date.now() } });
-    return { plan: present(Object.assign({}, plan, { order: null })) };
+    const { list, idx } = findOrderIn(plan, orderId, revision);
+    const nextOrders = list.filter((_, i) => i !== idx);
+    const latest = nextOrders.length ? nextOrders[nextOrders.length - 1] : null;
+    const now = Date.now();
+    const patch = {
+      orders: _.set(nextOrders),
+      order: latest ? _.set(latest) : _.remove(),
+      updatedAt: now,
+    };
+    const nextPlan = Object.assign({}, plan, { orders: nextOrders, order: latest });
+    if (!nextOrders.length && !Object.keys(basketOf(plan.items)).length) {
+      patch.checked = _.set({});
+      patch.extras = _.set({});
+      patch.shoppingOverrides = _.set({});
+      nextPlan.checked = {};
+      nextPlan.extras = {};
+      nextPlan.shoppingOverrides = {};
+    }
+    await ref.update({ data: patch });
+    return { plan: present(nextPlan) };
   });
 }
 
@@ -123,18 +186,29 @@ async function editBasket(ctx, { bookId, operation, ids, expectedItems, orderId 
   return writing("plans", () => db.runTransaction(async (transaction) => {
     const ref = currentRef(transaction, book);
     const plan = (await ref.get()).data || {};
-    const order = orderOf(plan.order);
     const items = basketOf(plan.items);
     if (operation === "clear") {
-      if ((order ? order.id : "") !== orderId || !sameBasket(items, basketOf(expectedItems))) {
+      if (!sameBasket(items, basketOf(expectedItems))) {
         throw fail("BASKET_CHANGED", "家人刚改过菜篮，请重新确认要清空的内容");
       }
-      const next = { items: {}, order: null, checked: {}, extras: {}, shoppingOverrides: {} };
-      if (plan._id) {
-        await ref.update({ data: {
-          items: _.set({}), order: _.remove(), checked: _.set({}), extras: _.set({}), shoppingOverrides: _.set({}), updatedAt: Date.now(),
-        } });
+      const nextOrders = orderId ? ordersOf(plan).filter((o) => o.id !== orderId) : ordersOf(plan);
+      const latest = nextOrders.length ? nextOrders[nextOrders.length - 1] : null;
+      const next = { items: {}, orders: nextOrders, order: latest };
+      const patch = {
+        items: _.set({}),
+        orders: _.set(nextOrders),
+        order: latest ? _.set(latest) : _.remove(),
+        updatedAt: Date.now(),
+      };
+      if (!nextOrders.length) {
+        next.checked = {};
+        next.extras = {};
+        next.shoppingOverrides = {};
+        patch.checked = _.set({});
+        patch.extras = _.set({});
+        patch.shoppingOverrides = _.set({});
       }
+      if (plan._id) await ref.update({ data: patch });
       return { plan: present(Object.assign({}, plan, next)) };
     }
     if (!["removeOne", "drop"].includes(operation) || !Array.isArray(ids) || !ids.every(validId)) {
@@ -145,11 +219,8 @@ async function editBasket(ctx, { bookId, operation, ids, expectedItems, orderId 
       if (operation === "removeOne" && items[id] > 1) items[id] -= 1;
       else delete items[id];
     }
-    const empty = !Object.keys(items).length;
-    const patch = { items: _.set(items), updatedAt: Date.now() };
-    if (empty && order) patch.order = _.remove();
-    await ref.update({ data: patch });
-    return { plan: present(Object.assign({}, plan, { items, order: empty ? null : order })) };
+    await ref.update({ data: { items: _.set(items), updatedAt: Date.now() } });
+    return { plan: present(Object.assign({}, plan, { items })) };
   }));
 }
 
@@ -171,15 +242,13 @@ async function rememberShoppingAmounts(ctx, { bookId, amounts }) {
   });
 }
 
-// 使用订单身份生成本内唯一的整顿 ID。保存请求超时后也可以按同一 ID 取回原来的结果。
 const mealIdOf = (bookId, orderId) => `meal-${hash(`${bookId}:${orderId}`).slice(0, 32)}`;
 
 async function orderStatus(ctx, { bookId, orderId }) {
   const book = await memberBook(ctx, bookId);
   if (!validId(orderId)) throw fail("BAD_INPUT", "没找到这张点菜单");
   const plan = await findOne("plans", planId(book, "current"));
-  const order = orderOf(plan && plan.order);
-  if (order && order.id === orderId) return { status: "active" };
+  if (ordersOf(plan).some((o) => o.id === orderId)) return { status: "active" };
   const meal = await findOne("meals", mealIdOf(bookId, orderId));
   if (belongs(book, meal) && await countOf("cook_logs", _.and([scopeOf(book), { mealId: meal._id }]))) {
     return { status: "served", mealId: meal._id };
@@ -199,7 +268,6 @@ function selectedDishes(value) {
   });
 }
 
-// 云函数部署时只包含 api 目录。食材键和用量规则须与 miniprogram/utils/shopping.js 同步。
 const OPTIONAL_NOTE = /^(?:可选|可不放|可不加|可省略|备用)$/;
 const PREP_NOTE = /^(?:洗净|沥干|擦干|焯水|解冻|切(?:成)?(?:薄片|厚片|片|丝|条|段|小块|块|小丁|丁|末|碎)|剁碎|拍碎)(?:备用)?$/;
 const ingredientText = (value) => (value == null ? "" : String(value).trim());
@@ -257,7 +325,6 @@ async function deductPurchases(transaction, book, checked, recipes, dishes, rema
   if (!used.length) return null;
   let remaining;
   if (used.some(([key]) => checked[key] === true)) {
-    // 旧勾选按整行买齐展示。把剩余需求存为明确用量，之后加菜仍能显示差额。
     const known = new Map(recipes.map((recipe) => [recipe._id, recipe]));
     const rows = await Promise.all(Object.keys(remainingItems).map(async (id) => (
       known.get(id) || (await transaction.collection("dishes").doc(id).get()).data
@@ -284,7 +351,6 @@ async function deductPurchases(transaction, book, checked, recipes, dishes, rema
       });
       texts = saved.texts;
     }
-    // 文本用量只记录是否买过，做过使用同一文本用量的菜后重新确认。
     texts = texts.filter((value) => !consumed.texts.has(value));
     if (amounts.length || texts.length) next[key] = { amounts, texts };
     else delete next[key];
@@ -292,7 +358,7 @@ async function deductPurchases(transaction, book, checked, recipes, dishes, rema
   return next;
 }
 
-async function finishOrder(ctx, { bookId, orderId, revision, input, expectedItems, acceptChanges }) {
+async function finishOrder(ctx, { bookId, orderId, revision, input }) {
   const book = await memberBook(ctx, bookId);
   if (!validId(orderId)) throw fail("BAD_INPUT", "没有这张点菜单");
   const mealId = mealIdOf(bookId, orderId);
@@ -303,15 +369,12 @@ async function finishOrder(ctx, { bookId, orderId, revision, input, expectedItem
     const plan = (await ref.get()).data || {};
     const existing = (await mealRef.get()).data;
     if (belongs(book, existing)) return { meal: present(existing), logs: [], plan: present(plan), repeated: true };
-    const order = assertOrder(plan, orderId, revision);
-    const items = basketOf(plan.items);
+    const { list, idx, order } = findOrderIn(plan, orderId, revision);
+    const orderItems = basketOf(order.items);
     const details = record(input);
     const dishes = selectedDishes(details.dishes);
-    if (dishes.some((dish) => (items[dish.dishId] || 0) < dish.qty)) {
-      throw fail("BASKET_REDUCED", "菜篮的份数变少了，请重新确认做了哪些菜");
-    }
-    if (!acceptChanges && !sameBasket(items, basketOf(expectedItems))) {
-      throw fail("BASKET_CHANGED", "家人刚改过菜篮");
+    if (dishes.some((dish) => (orderItems[dish.dishId] || 0) < dish.qty)) {
+      throw fail("BASKET_REDUCED", "这份点菜单的菜品有变动，请重新确认");
     }
     const recipes = await Promise.all(dishes.map(async (dish) => {
       const res = await transaction.collection("dishes").doc(dish.dishId).get();
@@ -324,13 +387,12 @@ async function finishOrder(ctx, { bookId, orderId, revision, input, expectedItem
     if (!Number.isFinite(cookedAt) || cookedAt <= 0) throw fail("BAD_INPUT", "请选择有效的日期");
     const photo = bookOf(details.photo) === bookId ? details.photo : "";
     const photoThumb = photo && bookOf(details.photoThumb) === bookId ? details.photoThumb : "";
-    dishes.forEach(({ dishId, qty }) => {
-      items[dishId] -= qty;
-      if (!items[dishId]) delete items[dishId];
-    });
-    const empty = !Object.keys(items).length;
+    const nextOrders = list.filter((_, i) => i !== idx);
+    const latest = nextOrders.length ? nextOrders[nextOrders.length - 1] : null;
+    const remainingItems = mergeOrderItems(nextOrders, plan.items);
+    const empty = !Object.keys(remainingItems).length;
     const checked = record(plan.checked);
-    const remainingChecked = empty ? null : await deductPurchases(transaction, book, checked, recipes, dishes, items);
+    const remainingChecked = empty ? null : await deductPurchases(transaction, book, checked, recipes, dishes, remainingItems);
     const meal = {
       bookId, no: order.no, date, meal: MEALS.includes(details.meal) ? details.meal : order.meal,
       items: dishes.map(({ dishId, qty }, i) => ({ dishId, qty, dishName: recipes[i].name })),
@@ -349,8 +411,14 @@ async function finishOrder(ctx, { bookId, orderId, revision, input, expectedItem
     if (failedLog) throw failedLog.reason;
     await mealRef.set({ data: meal });
     const last = Math.max(qtyOf(plan.lastMealNo), Number(order.no));
-    const next = Object.assign({}, plan, { items, order: null, shoppingOverrides: {}, lastMealNo: last });
-    const patch = { items: _.set(items), order: _.remove(), shoppingOverrides: _.set({}), lastMealNo: last, updatedAt: now };
+    const next = Object.assign({}, plan, { orders: nextOrders, order: latest, shoppingOverrides: {}, lastMealNo: last });
+    const patch = {
+      orders: _.set(nextOrders),
+      order: latest ? _.set(latest) : _.remove(),
+      shoppingOverrides: _.set({}),
+      lastMealNo: last,
+      updatedAt: now,
+    };
     if (empty) {
       next.checked = {};
       next.extras = Object.fromEntries(Object.entries(record(plan.extras)).filter(([key]) => !checked[key]));
@@ -369,27 +437,32 @@ async function restorePlan(ctx, { bookId, backup }) {
   const book = await memberBook(ctx, bookId);
   const stored = record(backup);
   const items = basketOf(stored.items);
-  const oldOrder = orderOf(stored.order);
+  const oldOrders = ordersOf(stored);
   const now = Date.now();
-  const last = oldOrder ? await lastMealNo(book) : 0;
+  const last = oldOrders.length ? await lastMealNo(book) : 0;
   return writing("plans", () => runBookWrite(ctx, bookId, async (transaction) => {
     const ref = currentRef(transaction, book);
     const plan = (await ref.get()).data || {};
-    if (orderOf(plan.order) || [plan.items, plan.checked, plan.extras].some((value) => Object.keys(record(value)).length)) {
+    if (ordersOf(plan).length || [plan.items, plan.checked, plan.extras].some((value) => Object.keys(record(value)).length)) {
       return { restored: false, reason: "这本已有菜篮或买菜清单，保留了现在的内容" };
     }
     const extras = record(stored.extras);
-    if (!Object.keys(items).length && !Object.keys(extras).length) return { restored: false, reason: "备份里没有待恢复的菜篮或采购项目" };
-    const order = oldOrder && Object.keys(items).length
-      ? Object.assign(fields(oldOrder), {
-          id: randomId("o"), revision: 1, orderedAt: now,
-          no: Math.max(last + 1, qtyOf(plan.lastMealNo) + 1, Number(oldOrder.no)),
-          items: basketOf(oldOrder.items),
-        })
-      : null;
+    if (!Object.keys(items).length && !oldOrders.length && !Object.keys(extras).length) {
+      return { restored: false, reason: "备份里没有待恢复的菜篮或采购项目" };
+    }
+    let nextNo = Math.max(last, qtyOf(plan.lastMealNo));
+    const nextOrders = oldOrders.map((oldOrder) => {
+      nextNo = Math.max(nextNo + 1, Number(oldOrder.no) || 0);
+      return Object.assign(fields(oldOrder), {
+        id: randomId("o"), revision: 1, orderedAt: now, no: nextNo,
+        items: basketOf(oldOrder.items),
+      });
+    });
+    const latest = nextOrders.length ? nextOrders[nextOrders.length - 1] : null;
     const next = {
-      bookId, items, order, extras, checked: record(stored.checked), shoppingOverrides: record(stored.shoppingOverrides),
-      createdAt: plan.createdAt || now, updatedAt: now, lastMealNo: qtyOf(plan.lastMealNo),
+      bookId, items, orders: nextOrders, order: latest, extras, checked: record(stored.checked),
+      shoppingOverrides: record(stored.shoppingOverrides), createdAt: plan.createdAt || now, updatedAt: now,
+      lastMealNo: qtyOf(plan.lastMealNo),
     };
     await ref.set({ data: next });
     return { restored: true, plan: present(next) };

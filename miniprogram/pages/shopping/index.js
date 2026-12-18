@@ -44,12 +44,18 @@ Page({
       ui.toast(ui.errorText(err));
     }
     const plan = planService.getPlan();
-    const planned = dishes.filter((d) => plan.items[d._id]).map((dish) => ({ dish, qty: plan.items[dish._id] }));
+    const orderItems = planService.getAllOrderItems(plan);
+    const hasOrders = Object.keys(orderItems).length > 0;
+    const sourceItems = hasOrders ? orderItems : plan.items;
+    const planned = dishes.filter((d) => sourceItems[d._id]).map((dish) => ({ dish, qty: sourceItems[dish._id] }));
     const shopping = buildShoppingList(planned, plan.checked, plan.extras, pantryService.getItems(), plan.shoppingOverrides);
     planService.rememberCheckedAmounts(shopping.buy.concat(shopping.unknown, shopping.stocked));
     this.plannedDishes = planned.map((p) => p.dish);
     const hasContent = planned.length > 0 || shopping.extras.length > 0;
-    const dishesSummary = planned.length ? `本次点菜：${planned.map((p) => p.dish.name).join("、")}` : "";
+    const orderCount = (plan.orders || []).length;
+    const dishesSummary = planned.length
+      ? `${orderCount > 1 ? `汇总 ${orderCount} 份点笺：` : "本次点菜："}${planned.map((p) => p.dish.name).join("、")}`
+      : "";
     this.setData({ hasContent, dishesSummary, shopping });
     planService.syncTabBar(this, 2);
   },

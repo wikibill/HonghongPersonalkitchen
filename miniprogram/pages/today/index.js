@@ -21,21 +21,18 @@ function rowOf({ dish, qty }) {
 }
 
 function ticketItems(ticket) {
-  return ticket.items.map((i) => ({ name: i.name, right: `×${i.qty}`, tag: i.added ? "加" : "" }));
+  return ticket.items.map((i) => ({ name: i.name, right: `×${i.qty}`, tag: "" }));
 }
 
 Page({
   data: {
     stage: "empty",
+    tickets: [],
     items: [],
     count: 0,
     slowText: "",
-    ticket: null,
-    overdue: "",
-    cooking: null,
     shared: false,
     broken: {},
-    stampIn: false,
   },
 
   onLoad(options = {}) {
@@ -54,8 +51,8 @@ Page({
       }
       if (orderId && bookService.currentId() === book) {
         await planService.sync();
-        const order = planService.getOrder();
-        if (!order || order.id !== orderId) {
+        const found = planService.getOrder(orderId);
+        if (!found) {
           const result = await planService.orderStatus(book, orderId);
           if (result.status === "served") {
             wx.navigateTo({ url: `/pages/orders/index?mealId=${encodeURIComponent(result.mealId)}` });
@@ -101,32 +98,58 @@ Page({
       ui.toast(ui.errorText(err));
     }
     const plan = planService.getPlan();
-    const planned = dishes.filter((d) => plan.items[d._id]).map((dish) => ({ dish, qty: plan.items[dish._id] }));
-    const stage = plan.order && planned.length ? "ordered" : planned.length ? "picking" : "empty";
-    if (stage !== "ordered") cookSession.clear();
-    this.order = plan.order;
+    const orders = plan.orders || [];
+    const todayIso = dateValue(Date.now());
+    this.ordersById = {};
     this.orderBookId = bookService.currentId();
-    const ticket = stage === "ordered" ? ticketOf(plan.order, planned) : null;
-    const fresh = !!ticket && planService.takeFreshOrder(plan.order.id);
-    const overdue = ticket && ticket.date < dateValue(Date.now()) ? `${ticket.dateText.split(" ")[0]}的${ticket.meal}做了吗？` : "";
+
+    const tickets = orders
+      .map((order) => {
+        const orderItems = order.items || {};
+        const planned = dishes.filter((d) => orderItems[d._id]).map((dish) => ({ dish, qty: orderItems[dish._id] }));
+        if (!planned.length) return null;
+        this.ordersById[order.id] = order;
+        const t = ticketOf(order, planned);
+        const fresh = planService.takeFreshOrder(order.id);
+        const overdue = t.date < todayIso ? `${t.dateText.split(" ")[0]}的${t.meal}做了吗？` : "";
+        const cooking = cookSession.progress(orderItems, order);
+        return Object.assign({}, t, { fresh, overdue, cooking });
+      })
+      .filter(Boolean);
+
+    if (!tickets.length) cookSession.clear();
+
+    const draftPlanned = dishes.filter((d) => plan.items[d._id]).map((dish) => ({ dish, qty: plan.items[dish._id] }));
+    const stage = tickets.length ? "ordered" : draftPlanned.length ? "picking" : "empty";
+
     this.setData({
       stage,
-      items: planned.map(rowOf),
-      count: planned.reduce((sum, p) => sum + p.qty, 0),
-      slowText: slowestText(planned),
-      ticket,
-      overdue,
-      cooking: stage === "ordered" ? cookSession.progress(plan.items, plan.order) : null,
+      tickets,
+      items: draftPlanned.map(rowOf),
+      count: draftPlanned.reduce((sum, p) => sum + p.qty, 0),
+      slowText: slowestText(draftPlanned),
       shared: bookService.isShared(),
     });
-    if (fresh) this.playStamp();
-    if (ticket) this.prepareCard();
+    planService.syncTabBar(this, 1);
+
+    if (tickets.some((t) => t.fresh)) {
+      setTimeout(() => ui.buzz("medium"), STAMP_HIT_MS);
+    }
+    if (tickets.length) this.prepareCard(tickets[tickets.length - 1]);
   },
 
-  playStamp() {
-    this.setData({ stampIn: true });
-    setTimeout(() => ui.buzz("medium"), STAMP_HIT_MS);
-    setTimeout(() => this.setData({ stampIn: false }), 1000);
+  orderFor(e) {
+    const id = e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.id;
+    if (id && this.ordersById && this.ordersById[id]) return this.ordersById[id];
+    const list = Object.values(this.ordersById || {});
+    return list.length ? list[list.length - 1] : null;
+  },
+
+  ticketFor(e) {
+    const id = e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.id;
+    const list = this.data.tickets || [];
+    if (id) return list.find((t) => t.id === id) || null;
+    return list.length ? list[list.length - 1] : null;
   },
 
   onGoCheckout() {
@@ -137,24 +160,26 @@ Page({
     wx.switchTab({ url: "/pages/shopping/index" });
   },
 
-  onEditOrder() {
-    wx.navigateTo({ url: "/pages/checkout/index?edit=1" });
+  onEditOrder(e) {
+    const order = this.orderFor(e);
+    if (!order) return;
+    wx.navigateTo({ url: `/pages/checkout/index?edit=1&orderId=${encodeURIComponent(order.id)}` });
   },
 
-  async onCancelOrderAll() {
-    const plan = planService.getPlan();
-    const order = this.order;
+  async onCancelOrderAll(e) {
+    const order = this.orderFor(e);
     const bookId = this.orderBookId || bookService.currentId();
-    if (!order && !this.data.items.length) return;
+    if (!order) return;
+    const isLast = (this.data.tickets || []).length <= 1;
     const ok = await ui.confirm({
-      title: "取消本次点单？",
-      content: "取消后将清空本顿已选菜品和买菜清单。",
+      title: "取消这份点单？",
+      content: isLast ? "取消后将移除本份点笺，并清空买菜清单角标。" : "取消后仅移除这份点笺，其他点笺不受影响。",
       confirmText: "取消点单",
       danger: true,
     });
     if (!ok) return;
     try {
-      await planService.clear(plan, bookId);
+      await planService.cancelOrder(order, bookId);
       cookSession.clear(order, bookId);
       planService.syncTabBar(this, 1);
       ui.toast("已取消点单");
@@ -165,60 +190,42 @@ Page({
     return this.refresh();
   },
 
-  async onCancelOrder() {
-    const order = this.order;
-    const bookId = this.orderBookId;
-    if (!order) return;
-    const ok = await ui.confirm({
-      title: "撤掉这张点菜单？",
-      content: `点的菜还在菜篮里，改好了可以再下单，编号还是这个。${this.data.cooking ? "一起做的进度会清掉。" : ""}`,
-      confirmText: "撤单",
-      danger: true,
-    });
-    if (!ok) return;
-    try {
-      await planService.cancelOrder(order, bookId);
-      cookSession.clear(order, bookId);
-    } catch (err) {
-      await ui.alert("没撤成", ui.errorText(err));
-      await planService.sync().catch(() => {});
-    }
-    return this.refresh();
-  },
-
-  onStartCook() {
-    if (!planService.getOrder()) {
+  onStartCook(e) {
+    const order = this.orderFor(e);
+    if (!order) {
       ui.toast("先下单，再开始做");
       return;
     }
-    wx.navigateTo({ url: "/pages/cook/index?from=basket" });
+    wx.navigateTo({ url: `/pages/cook/index?from=basket&orderId=${encodeURIComponent(order.id)}` });
   },
 
   onOpenOrders() {
     wx.navigateTo({ url: "/pages/orders/index" });
   },
 
-  async onDropCooking() {
+  async onDropCooking(e) {
+    const order = this.orderFor(e);
     const ok = await ui.confirm({
       title: "不接着做了？",
-      content: "做到哪一步、计时这些进度会清掉，菜还在菜篮里。",
+      content: "做到哪一步、计时这些进度会清掉，点菜单还在。",
       confirmText: "不做了",
     });
     if (!ok) return;
-    cookSession.clear(this.order, this.orderBookId);
+    cookSession.clear(order, this.orderBookId);
     return this.refresh();
   },
 
-  onFinishMeal() {
-    if (this.order) wx.navigateTo({ url: `/pages/meal/index?orderId=${encodeURIComponent(this.order.id)}` });
+  onFinishMeal(e) {
+    const order = this.orderFor(e);
+    if (order) wx.navigateTo({ url: `/pages/meal/index?orderId=${encodeURIComponent(order.id)}` });
   },
 
-  onOverdueDone() {
-    if (this.order) wx.navigateTo({ url: `/pages/meal/index?date=${this.data.ticket.date}&orderId=${encodeURIComponent(this.order.id)}` });
+  onOverdueDone(e) {
+    const t = this.ticketFor(e);
+    if (t) wx.navigateTo({ url: `/pages/meal/index?date=${t.date}&orderId=${encodeURIComponent(t.id)}` });
   },
 
-  ticketData(stampText) {
-    const t = this.data.ticket;
+  ticketData(t, stampText) {
     const notes = [`共 ${t.count} 道菜 ${t.portions} 份`];
     if (t.slowText) notes.push(t.slowText);
     if (t.flavorsText) notes.push(`口味：${t.flavorsText}`);
@@ -234,13 +241,15 @@ Page({
     };
   },
 
-  onSaveImage() {
-    if (!this.data.ticket) return Promise.resolve();
-    return ticketUtil.shareTicket(this, this.ticketData("已下单"));
+  onSaveImage(e) {
+    const t = this.ticketFor(e);
+    if (!t) return Promise.resolve();
+    return ticketUtil.shareTicket(this, this.ticketData(t, "已下单"));
   },
 
-  prepareCard() {
-    const data = this.ticketData("已下单");
+  prepareCard(t) {
+    if (!t) return Promise.resolve("");
+    const data = this.ticketData(t, "已下单");
     const key = JSON.stringify(data);
     if (key === this.cardKey) return this.cardPromise;
     this.cardKey = key;
@@ -256,14 +265,16 @@ Page({
     return this.cardPromise;
   },
 
-  onShareAppMessage() {
-    const ticket = this.data.ticket;
+  onShareAppMessage(res) {
+    const id = res && res.target && res.target.dataset && res.target.dataset.id;
+    const list = this.data.tickets || [];
+    const ticket = (id && list.find((t) => t.id === id)) || list[list.length - 1];
     const book = `?book=${bookService.currentId()}`;
     if (!ticket) return { title: "鸿鸿小私厨：今天吃什么", path: `/pages/menu/index${book}` };
     const share = { title: shareTitle(ticket), path: `/pages/today/index${book}&orderId=${encodeURIComponent(ticket.id)}` };
     if (this.cardImage) return Object.assign({ imageUrl: this.cardImage }, share);
     return Object.assign({}, share, {
-      promise: this.prepareCard().then((imageUrl) => (imageUrl ? Object.assign({ imageUrl }, share) : share)),
+      promise: this.prepareCard(ticket).then((imageUrl) => (imageUrl ? Object.assign({ imageUrl }, share) : share)),
     });
   },
 

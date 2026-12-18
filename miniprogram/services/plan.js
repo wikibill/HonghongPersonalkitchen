@@ -1,11 +1,8 @@
-// 菜篮（点了哪些菜、各几份；在菜单页底部看、加减）、点菜单和买菜清单的勾选：这本小本本里的人共用，存在 plans 集合里这本的 current 那条。
-//   items     { 菜品id: 份数 }
-//   checked   { 清单项key: 已买用量或 true }  true 也用来识别旧版和自加项
-//   extras    { key: { name, createdAt } }   自己加的要买的东西（比如：牛奶）
-//   order     下了单的点菜单（没下单时没有这个字段），格式见 utils/order.js 的 normalizeOrder
-// 加一份用 inc、去掉用 remove，几个人同时点不同的菜不会互相覆盖。
-// 点菜单的编号按「开过饭的」数：下一单 = 这本里开过饭的最大编号 + 1，撤单不占号（见 placeOrder）。
-// 下单、改点菜单和开饭等云端确认。普通加菜和勾清单先在本地更新。
+// 菜篮与多份独立点笺管理（plans 集合 current 文档）：
+//   items    当前菜单页的待下单草稿车（确认下单后自动清空，方便继续点第二份）
+//   orders   已确认下单的点笺列表（每份独立锁定，各自可取消点单、改时间备注、做菜、开饭）
+//   order    指向最新一份点笺（向后兼容）
+//   checked / extras / shoppingOverrides  汇总全部有效点笺的买菜清单状态
 const { createSharedDoc } = require("./shared-doc");
 const api = require("./api");
 const book = require("./book");
@@ -18,7 +15,7 @@ const { buildShoppingList } = require("../utils/shopping");
 const clone = (data) => JSON.parse(JSON.stringify(data));
 
 function normalize(doc) {
-  const p = { items: {}, checked: {}, extras: {}, shoppingOverrides: {}, order: null };
+  const p = { items: {}, checked: {}, extras: {}, shoppingOverrides: {}, orders: [], order: null };
   const items = (doc && doc.items) || {};
   Object.keys(items).forEach((id) => {
     const n = parseInt(items[id], 10);
@@ -37,7 +34,13 @@ function normalize(doc) {
     const e = extras[key];
     if (e && e.name) p.extras[key] = { name: String(e.name), createdAt: Number(e.createdAt) || 0 };
   });
-  p.order = normalizeOrder(doc && doc.order);
+  if (doc && Array.isArray(doc.orders)) {
+    p.orders = doc.orders.map(normalizeOrder).filter(Boolean);
+  } else {
+    const single = normalizeOrder(doc && doc.order);
+    if (single) p.orders = [single];
+  }
+  p.order = p.orders.length ? p.orders[p.orders.length - 1] : null;
   return p;
 }
 
@@ -49,17 +52,16 @@ const doc = createSharedDoc({
   onChange: (value) => updateBadge(value),
 });
 
-// ---------- 菜篮 ----------
+// ---------- 菜单页当前草稿车 ----------
 
 function getBasket() {
   return clone(doc.current().items);
 }
 
 function getCount(basket) {
-  return Object.keys(basket).reduce((sum, id) => sum + basket[id], 0);
+  return Object.keys(basket || {}).reduce((sum, id) => sum + (basket[id] || 0), 0);
 }
 
-// 加一份，返回新的菜篮
 function add(id) {
   doc.write(
     (p) => {
@@ -70,28 +72,18 @@ function add(id) {
   return getBasket();
 }
 
-// 菜篮里的菜都拿掉了，点菜单也就没了
-function emptiesBasket(ids) {
-  const p = doc.current();
-  return !!p.order && Object.keys(p.items).every((id) => ids.indexOf(id) >= 0);
-}
-
-// 减一份，减到 0 就去掉
 function remove(id) {
   const left = (doc.current().items[id] || 0) - 1;
-  const dropOrder = left <= 0 && emptiesBasket([id]);
   doc.change(
     (p) => {
       if (left > 0) p.items[id] = left;
       else delete p.items[id];
-      if (dropOrder) p.order = null;
     },
     (bookId) => api.call("editBasket", { bookId, operation: "removeOne", ids: [id] })
   );
   return getBasket();
 }
 
-// 一次加好几道：{ 菜品id: 份数 }（「再来一单」）
 function addMany(counts) {
   const ids = Object.keys(counts).filter((id) => counts[id] > 0);
   if (!ids.length) return getBasket();
@@ -112,36 +104,53 @@ function addMany(counts) {
   return getBasket();
 }
 
-// 菜被删掉了，或者做完打卡了，从菜篮里整个拿掉
 function drop(id) {
   return dropMany([id]);
 }
 
-// 一次拿掉好几道（开饭以后做了的菜）
 function dropMany(ids) {
   if (!ids.length) return getBasket();
-  const dropOrder = emptiesBasket(ids);
   doc.change(
     (p) => {
       ids.forEach((id) => delete p.items[id]);
-      if (dropOrder) p.order = null;
     },
     (bookId) => api.call("editBasket", { bookId, operation: "drop", ids })
   );
   return getBasket();
 }
 
-// 清空菜篮、点菜单和买菜清单（这本里大家的都清空）
-async function clear(plan = getPlan(), bookId = book.currentId()) {
-  await changePlan("editBasket", { operation: "clear", expectedItems: plan.items, orderId: plan.order ? plan.order.id : "" }, bookId);
+async function clear(plan = getPlan(), bookId = book.currentId(), orderId = "") {
+  await changePlan("editBasket", { operation: "clear", expectedItems: plan.items, orderId }, bookId);
   return getBasket();
 }
 
-// ---------- 点菜单 ----------
+// ---------- 多份独立点笺 ----------
 
-// 下了单的点菜单，没下单返回 null
-function getOrder() {
-  return clone(doc.current().order);
+function getOrders() {
+  return clone(doc.current().orders || []);
+}
+
+function getOrder(orderId) {
+  const list = doc.current().orders || [];
+  if (orderId) {
+    const found = list.find((o) => o.id === orderId);
+    return found ? clone(found) : null;
+  }
+  return list.length ? clone(list[list.length - 1]) : null;
+}
+
+// 合并所有有效点笺的菜品份数（用于买菜清单与角标统计）
+function getAllOrderItems(plan = doc.current()) {
+  const merged = {};
+  const list = (plan && plan.orders) || (plan && plan.order ? [plan.order] : []);
+  list.forEach((order) => {
+    const map = (order && order.items) || {};
+    Object.keys(map).forEach((id) => {
+      const q = Number(map[id]) || 0;
+      if (q > 0) merged[id] = (merged[id] || 0) + q;
+    });
+  });
+  return merged;
 }
 
 async function changePlan(action, params, bookId) {
@@ -158,7 +167,7 @@ let freshOrderId = "";
 
 async function placeOrder(info, expectedItems = getBasket(), bookId = book.currentId()) {
   const result = await changePlan("placeOrder", { info, expectedItems }, bookId);
-  const order = normalizeOrder(result.plan.order);
+  const order = normalizeOrder(result.order || (result.plan && result.plan.order));
   if (order && result.created) freshOrderId = order.id;
   return order;
 }
@@ -172,7 +181,7 @@ function takeFreshOrder(id) {
 async function updateOrder(info, order = getOrder(), bookId = book.currentId()) {
   if (!order) throw new Error("这张点菜单已经撤掉了");
   const result = await changePlan("changeOrder", { info, orderId: order.id, revision: order.revision }, bookId);
-  return normalizeOrder(result.plan.order);
+  return normalizeOrder(result.order || (result.plan && result.plan.order));
 }
 
 function finishOrder(order, input, expectedItems, acceptChanges, bookId) {
@@ -198,7 +207,6 @@ function getPlan() {
   return clone(doc.current());
 }
 
-// 买到了 / 没买到
 function toggleChecked(key, value = doc.current().checked[key] ? null : true) {
   doc.write(
     (p) => {
@@ -253,22 +261,24 @@ function removeExtra(key) {
 }
 
 // 计算并刷新自定义 TabBar 角标：
-// - 点笺（index 1）：下单后显示高级黑棕色「已点」角标
-// - 买菜（index 2）：下单后立即显示待买食材数量角标，取消点单或买齐后消失
+// - 点笺（index 1）：存在任意一份已下单点笺时，显示高级黑棕色「已点」角标
+// - 买菜（index 2）：存在任意一份已下单点笺时，汇总全部点笺的待买食材数量显示角标；全部取消或买齐后消失
 // - 私厨（index 4）：家庭加入申请红点
 function computeTabState(value) {
   const p = value || doc.current();
-  const hasOrder = !!(p.order && getCount(p.items) > 0);
+  const orders = p.orders || (p.order ? [p.order] : []);
+  const hasOrders = orders.length > 0;
   let shoppingBadge = "";
-  if (hasOrder) {
+  if (hasOrders) {
+    const merged = getAllOrderItems(p);
     const dishes = store.listDishes();
-    const planned = dishes.filter((d) => p.items[d._id]).map((dish) => ({ dish, qty: p.items[dish._id] }));
+    const planned = dishes.filter((d) => merged[d._id]).map((dish) => ({ dish, qty: merged[dish._id] }));
     const shopping = buildShoppingList(planned, p.checked, p.extras, pantry.getItems(), p.shoppingOverrides);
     const unbought = Math.max(0, shopping.total - shopping.done);
     if (unbought > 0) shoppingBadge = unbought > 99 ? "99+" : String(unbought);
   }
   return {
-    orderedBadge: hasOrder,
+    orderedBadge: hasOrders,
     shoppingBadge,
     mineDot: book.requestCount() > 0,
   };
@@ -295,6 +305,9 @@ module.exports = {
   syncIfStale: doc.syncIfStale,
   getBasket,
   getCount,
+  getOrders,
+  getOrder,
+  getAllOrderItems,
   takeFreshOrder,
   add,
   addMany,
@@ -303,7 +316,6 @@ module.exports = {
   dropMany,
   finishOrder,
   clear,
-  getOrder,
   placeOrder,
   updateOrder,
   cancelOrder,

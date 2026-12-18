@@ -51,15 +51,11 @@ Page({
   async onLoad(options) {
     const editing = options.edit === "1";
     this.startId = options.start || "";
-    const order = planService.getOrder();
+    this.editOrderId = options.orderId || "";
+    const order = editing ? planService.getOrder(this.editOrderId) : null;
     if (editing && !order) {
       await ui.alert("这张点菜单已经撤掉了", "");
       wx.navigateBack();
-      return;
-    }
-    if (!editing && order) {
-      // 家人已经下好单了
-      wx.switchTab({ url: "/pages/today/index", success: () => ui.toast("已经下好单了") });
       return;
     }
     const now = Date.now();
@@ -90,7 +86,7 @@ Page({
     } catch (err) {
       ui.toast(ui.errorText(err));
     }
-    const basket = planService.getBasket();
+    const basket = this.data.editing && this.order ? this.order.items : planService.getBasket();
     this.bookId = bookService.currentId();
     this.basket = basket;
     const planned = dishes.filter((d) => basket[d._id]).map((dish) => ({ dish, qty: basket[dish._id] }));
@@ -202,8 +198,9 @@ Page({
       if (form.cook) storage.set(COOK_NAME_KEY, form.cook);
     } catch (err) {} // 记不住名字不影响下单
     wx.showLoading({ title: "正在下单", mask: true });
+    let createdOrder = null;
     try {
-      await planService.placeOrder(form, this.basket, this.bookId);
+      createdOrder = await planService.placeOrder(form, this.basket, this.bookId);
     } catch (err) {
       wx.hideLoading();
       this.busy = false;
@@ -217,12 +214,12 @@ Page({
     }
     wx.hideLoading();
     this.busy = false;
-    if (this.startId && planService.getBasket()[this.startId]) {
-      // 从菜谱点「开始做」来的：下好单直接开始做那道菜
-      wx.redirectTo({ url: `/pages/cook/index?from=basket&dish=${this.startId}` });
+    const oid = createdOrder && createdOrder.id ? encodeURIComponent(createdOrder.id) : "";
+    if (this.startId && createdOrder && createdOrder.items && createdOrder.items[this.startId]) {
+      wx.redirectTo({ url: `/pages/cook/index?from=basket&orderId=${oid}&dish=${this.startId}` });
       return;
     }
-    wx.redirectTo({ url: "/pages/order-note/index" }); // 下单成功：展示新中式「点菜笺」与厨师接单落印动效
+    wx.redirectTo({ url: `/pages/order-note/index${oid ? `?orderId=${oid}` : ""}` });
   },
 
   async saveEdit() {
@@ -243,7 +240,7 @@ Page({
     await ui.alert(title, ui.errorText(err));
     if (err.code !== "ORDER_GONE" && err.code !== "ORDER_CHANGED") return;
     await planService.sync().catch(() => {});
-    const order = planService.getOrder();
+    const order = planService.getOrder(this.order.id);
     if (!order || order.id !== this.order.id) {
       wx.navigateBack();
       return;

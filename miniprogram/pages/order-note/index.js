@@ -43,7 +43,8 @@ Page({
     },
   },
 
-  async onLoad() {
+  async onLoad(options = {}) {
+    this.orderId = options.orderId || "";
     await this.loadNote();
   },
 
@@ -54,10 +55,10 @@ Page({
     } catch (err) {
       ui.toast(ui.errorText(err));
     }
-    const plan = planService.getPlan();
-    const order = plan.order;
+    const order = planService.getOrder(this.orderId);
     const book = bookService.current();
-    const planned = dishes.filter((d) => plan.items[d._id]).map((dish) => ({ dish, qty: plan.items[dish._id] }));
+    const orderItems = (order && order.items) || {};
+    const planned = dishes.filter((d) => orderItems[d._id]).map((dish) => ({ dish, qty: orderItems[dish._id] }));
 
     if (!order || !planned.length) {
       wx.switchTab({ url: "/pages/today/index" });

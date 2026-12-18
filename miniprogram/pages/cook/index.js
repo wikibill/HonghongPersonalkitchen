@@ -90,6 +90,7 @@ Page({
     this.done = {}; // 菜品id → 已做好的份数
     this.prepChecked = {}; // 原料key → 备好了
     this.soloId = options.solo || "";
+    this.orderId = options.orderId || "";
     await this.loadBasket(options.dish);
   },
 
@@ -106,13 +107,12 @@ Page({
     if (!this.checkBook()) return;
     if (!this.soloId) await planService.sync().catch(() => {});
     if (!this.checkBook()) return;
-    const plan = !this.soloId && planService.getPlan();
-    this.order = plan && plan.order;
+    this.order = !this.soloId ? planService.getOrder(this.orderId) : null;
     if (!this.soloId && !this.order) {
       this.setData({ notFound: true, emptyText: "还没下单", emptyDesc: "先下单，再开始做" });
       return;
     }
-    const basket = this.soloId ? { [this.soloId]: 1 } : plan.items;
+    const basket = this.soloId ? { [this.soloId]: 1 } : (this.order.items || {});
     const planned = cookOrder(dishes.filter((d) => basket[d._id]).map((dish) => ({ dish, qty: basket[dish._id] })));
     if (!planned.length) {
       this.setData(this.soloId

@@ -1,4 +1,4 @@
-<!-- 菜篮里的一道菜：缩略图、名字、用时、份数 -->
+<!-- 菜篮草稿里的一道菜 -->
 <template name="orderRow">
   <view class="o-row" data-id="{{_id}}" bindtap="onOpenDish" hover-class="tap-row" hover-stay-time="100">
     <cloud-image wx:if="{{cover && !broken}}" class="o-thumb" src="{{cover}}" mode="aspectFill"
@@ -15,83 +15,88 @@
 <view wx:if="{{stage === 'empty'}}" class="empty">
   <image class="empty-img" src="/images/empty/basket.png" />
   <view class="empty-title">还没点菜</view>
-  <view class="empty-desc">{{shared ? '去菜单里挑几道想做的菜，家人点的也会放进菜篮' : '去菜单里挑几道想做的菜'}}</view>
+  <view class="empty-desc">{{shared ? '去菜单里挑几道想做的菜，家人点的也会出现在这里' : '去菜单里挑几道想做的菜'}}</view>
   <view class="btn-primary" bindtap="onGoMenu" hover-class="tap" hover-stay-time="100">去点菜</view>
   <view class="empty-orders" bindtap="onOpenOrders" hover-class="tap" hover-stay-time="100">以前的点菜单</view>
 </view>
 
-<view wx:else class="today {{(stage === 'picking' && items.length) || stage === 'ordered' ? 'has-bar' : ''}}">
+<view wx:else class="today {{items.length && !tickets.length ? 'has-bar' : ''}}">
   <view class="top-row">
-    <text class="top-title">{{stage === 'ordered' ? '这顿的点菜单' : '还没下单'}}</text>
+    <text class="top-title">{{tickets.length ? '进行中的点笺（' + tickets.length + ' 份）' : '待下单菜篮'}}</text>
     <text class="top-link" bindtap="onOpenOrders">点菜单记录</text>
   </view>
 
-  <!-- 一起做到一半退出了：接着做 -->
-  <view wx:if="{{cooking}}" class="banner">
-    <text class="banner-text">正在一起做：{{cooking.done}}/{{cooking.total}} 道做好了</text>
-    <view class="banner-acts">
-      <view class="pill pri banner-btn" bindtap="onStartCook" hover-class="tap" hover-stay-time="100">继续做菜</view>
-      <view class="pill banner-btn" bindtap="onDropCooking" hover-class="tap" hover-stay-time="100">不做了</view>
+  <!-- ========== 已下单的点笺列表（支持多份独立点笺，互不干扰） ========== -->
+  <view wx:for="{{tickets}}" wx:key="id" class="ticket-block">
+    <view wx:if="{{item.cooking}}" class="banner">
+      <text class="banner-text">正在一起做：{{item.cooking.done}}/{{item.cooking.total}} 道做好了</text>
+      <view class="banner-acts">
+        <view class="pill pri banner-btn" data-id="{{item.id}}" bindtap="onStartCook" hover-class="tap" hover-stay-time="100">继续做菜</view>
+        <view class="pill banner-btn" data-id="{{item.id}}" bindtap="onDropCooking" hover-class="tap" hover-stay-time="100">不做了</view>
+      </view>
+    </view>
+
+    <view wx:if="{{item.overdue}}" class="banner">
+      <text class="banner-text">{{item.overdue}}</text>
+      <view class="banner-acts">
+        <view class="pill pri banner-btn" data-id="{{item.id}}" bindtap="onOverdueDone" hover-class="tap" hover-stay-time="100">做了，记一下</view>
+        <view class="pill banner-btn" data-id="{{item.id}}" bindtap="onCancelOrderAll" hover-class="tap" hover-stay-time="100">取消点单</view>
+      </view>
+    </view>
+
+    <view class="ticket">
+      <view class="t-top">
+        <text>鸿鸿小私厨{{tickets.length > 1 ? ' · 第 ' + (index + 1) + ' 份' : ''}}</text>
+        <text>{{item.dateText}}</text>
+      </view>
+      <view class="t-title">
+        <text class="t-name">点菜单</text>
+        <text class="t-no">{{item.noText}}</text>
+      </view>
+      <view class="t-sub">{{item.meal}}{{item.peopleText ? ' · ' + item.peopleText : ''}}</view>
+      <view class="t-items">
+        <view wx:for="{{item.items}}" wx:for-item="dish" wx:key="_id" class="t-item" data-id="{{dish._id}}" bindtap="onOpenDish" hover-class="tap-row" hover-stay-time="100">
+          <view class="t-dish">{{dish.name}}</view>
+          <text class="t-qty">×{{dish.qty}}</text>
+        </view>
+      </view>
+      <view class="t-note">共 {{item.count}} 道菜 {{item.portions}} 份{{item.slowText ? ' · ' + item.slowText : ''}}</view>
+      <view wx:if="{{item.flavorsText}}" class="t-note">口味：{{item.flavorsText}}</view>
+      <view wx:if="{{item.note}}" class="t-note">备注：{{item.note}}</view>
+      <view class="t-stamp {{item.fresh ? 'stamp-in' : ''}}">已下单</view>
+    </view>
+
+    <view class="t-actions">
+      <button class="t-act pri" open-type="share" data-id="{{item.id}}">发给 TA</button>
+      <view class="t-act" data-id="{{item.id}}" bindtap="onSaveImage" hover-class="tap" hover-stay-time="100">存成图片</view>
+      <view class="t-act" bindtap="onGoShopping" hover-class="tap" hover-stay-time="100">买菜</view>
+      <view class="t-act" data-id="{{item.id}}" bindtap="onEditOrder" hover-class="tap" hover-stay-time="100">改一改</view>
+    </view>
+
+    <view class="t-foot-acts">
+      <view class="t-cancel-btn" data-id="{{item.id}}" bindtap="onCancelOrderAll" hover-class="tap" hover-stay-time="100">取消点单</view>
+      <view class="t-serve-btn" data-id="{{item.id}}" bindtap="onFinishMeal" hover-class="tap" hover-stay-time="100">做好了开饭</view>
+      <view class="t-cook-btn" data-id="{{item.id}}" bindtap="onStartCook" hover-class="tap" hover-stay-time="100">{{item.cooking ? '继续做菜' : '开始做菜'}}</view>
     </view>
   </view>
 
-  <!-- ========== 下单以后：点菜单 ========== -->
-  <block wx:if="{{stage === 'ordered'}}">
-    <view wx:if="{{overdue}}" class="banner">
-      <text class="banner-text">{{overdue}}</text>
-      <view class="banner-acts">
-        <view class="pill pri banner-btn" bindtap="onOverdueDone" hover-class="tap" hover-stay-time="100">做了，记一下</view>
-        <view class="pill banner-btn" bindtap="onCancelOrder" hover-class="tap" hover-stay-time="100">没做，撤单</view>
-      </view>
-    </view>
-    <view class="ticket">
-      <view class="t-top"><text>鸿鸿小私厨</text><text>{{ticket.dateText}}</text></view>
-      <view class="t-title"><text class="t-name">点菜单</text><text class="t-no">{{ticket.noText}}</text></view>
-      <view class="t-sub">{{ticket.meal}}{{ticket.peopleText ? ' · ' + ticket.peopleText : ''}}</view>
-      <view class="t-items">
-        <view wx:for="{{ticket.items}}" wx:key="_id" class="t-item" data-id="{{item._id}}" bindtap="onOpenDish" hover-class="tap-row" hover-stay-time="100">
-          <view class="t-dish">{{item.name}}<text wx:if="{{item.added}}" class="t-added">加</text></view>
-          <text class="t-qty">×{{item.qty}}</text>
-        </view>
-      </view>
-      <view class="t-note">共 {{ticket.count}} 道菜 {{ticket.portions}} 份{{ticket.slowText ? ' · ' + ticket.slowText : ''}}</view>
-      <view wx:if="{{ticket.flavorsText}}" class="t-note">口味：{{ticket.flavorsText}}</view>
-      <view wx:if="{{ticket.note}}" class="t-note">备注：{{ticket.note}}</view>
-      <view class="t-stamp {{stampIn ? 'stamp-in' : ''}}">已下单</view>
-    </view>
-    <view class="t-actions">
-      <button class="t-act pri" open-type="share">发给 TA</button>
-      <view class="t-act" bindtap="onSaveImage" hover-class="tap" hover-stay-time="100">存成图片</view>
-      <view class="t-act" bindtap="onGoShopping" hover-class="tap" hover-stay-time="100">买菜</view>
-      <view class="t-act" bindtap="onEditOrder" hover-class="tap" hover-stay-time="100">改一改</view>
-    </view>
-    <view class="t-cancel-wrap">
-      <view class="t-cancel-btn" bindtap="onCancelOrderAll" hover-class="tap" hover-stay-time="100">取消点单</view>
-    </view>
-  </block>
-
-  <!-- ========== 点了菜，还没下单 ========== -->
-  <view wx:elif="{{items.length}}" class="card">
+  <!-- ========== 菜单页里待下单的新一份草稿车 ========== -->
+  <view wx:if="{{items.length}}" class="card">
     <view class="o-head">
-      <text class="o-title">菜篮里 {{items.length}} 道 · {{count}} 份</text>
+      <text class="o-title">{{tickets.length ? '待下单新点笺（' + items.length + ' 道）' : '菜篮里 ' + items.length + ' 道 · ' + count + ' 份'}}</text>
       <text class="o-link hit" bindtap="onGoMenu">回菜单改</text>
     </view>
     <block wx:for="{{items}}" wx:key="_id">
       <template is="orderRow" data="{{...item, broken: broken[item.cover]}}" />
     </block>
+    <view wx:if="{{tickets.length}}" class="draft-go" bindtap="onGoCheckout" hover-class="tap" hover-stay-time="100">确认下单（生成下一份点笺）</view>
   </view>
 </view>
 
-<!-- 还没下单：去下单（确认点菜单） -->
-<view wx:if="{{stage === 'picking' && items.length}}" class="order-bar">
+<!-- 尚无已下单点笺、仅在挑选草稿时，保留底部下单栏 -->
+<view wx:if="{{!tickets.length && items.length}}" class="order-bar">
   <text class="order-bar-text">{{slowText || '共 ' + count + ' 份'}}</text>
   <view class="btn-primary order-btn" bindtap="onGoCheckout" hover-class="tap" hover-stay-time="100">去下单</view>
-</view>
-
-<!-- 下单以后：开始做菜 / 做好了开饭 -->
-<view wx:if="{{stage === 'ordered'}}" class="order-bar">
-  <text class="order-bar-link" bindtap="onFinishMeal">做好了，开饭</text>
-  <view class="btn-primary order-btn" bindtap="onStartCook" hover-class="tap" hover-stay-time="100">{{cooking ? '继续做菜' : '开始做菜（' + items.length + ' 道）'}}</view>
 </view>
 
 <canvas type="2d" id="ticket-canvas" class="ticket-canvas"></canvas>

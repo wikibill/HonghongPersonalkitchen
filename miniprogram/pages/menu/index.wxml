@@ -114,7 +114,7 @@
   </view>
 
   <view wx:else id="fab-confirm" class="fab-confirm" bindtap="onGoToday" hover-class="tap" hover-stay-time="100">
-    <text class="fab-text">{{ordered ? '看点菜单' : '点好了'}}</text>
+    <text class="fab-text">点好了</text>
     <view class="fab-badge">{{basketCount}}</view>
   </view>
 

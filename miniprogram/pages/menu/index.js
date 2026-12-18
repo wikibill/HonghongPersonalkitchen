@@ -243,11 +243,6 @@ Page({
 
   onMinus(e) {
     const id = e.currentTarget.dataset.id;
-    const order = planService.getOrder();
-    if (order && order.items && order.items[id] > 0) {
-      ui.toast("已下单的菜品不可修改");
-      return;
-    }
     let basket = this.data.basket;
     while (basket[id] > 0) {
       basket = planService.remove(id);
@@ -328,14 +323,7 @@ Page({
   },
 
   onCartMinus(e) {
-    const id = e.currentTarget.dataset.id;
-    const order = planService.getOrder();
-    const minQty = (order && order.items && order.items[id]) || 0;
-    if (minQty > 0 && (this.data.basket[id] || 0) <= minQty) {
-      ui.toast("已下单的菜品不可修改");
-      return;
-    }
-    this.applyBasket(planService.remove(id));
+    this.applyBasket(planService.remove(e.currentTarget.dataset.id));
   },
 
   async onClearCart() {
@@ -365,13 +353,12 @@ Page({
       }
     });
     const basketCount = planService.getCount(basket);
-    const order = planService.getOrder();
     this.setData({
       basket,
       basketCount,
       basketByCat,
-      ordered: !!order,
-      orderedItems: (order && order.items) || {},
+      ordered: false,
+      orderedItems: {},
     });
     planService.syncTabBar(this, 0);
     if (this.data.showCart) {
@@ -383,8 +370,7 @@ Page({
   onGoToday() {
     if (!this.data.basketCount) return;
     this.setData({ showCart: false });
-    if (this.data.ordered) wx.switchTab({ url: "/pages/today/index" });
-    else wx.navigateTo({ url: "/pages/checkout/index" });
+    wx.navigateTo({ url: "/pages/checkout/index" });
   },
 
   onOpenDish(e) {
