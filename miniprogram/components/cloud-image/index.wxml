@@ -1,1 +1,1 @@
-<image wx:if="{{url}}" class="img {{loaded ? 'loaded' : ''}}" src="{{url}}" mode="{{mode}}" bindload="onImageLoad" binderror="onError" />
+<image wx:if="{{url}}" class="img {{loaded ? 'loaded' : ''}}" src="{{url}}" mode="{{mode}}" lazy-load="{{true}}" bindload="onImageLoad" binderror="onError" />

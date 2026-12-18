@@ -28,10 +28,17 @@ function set(key, value) {
   wx.setStorageSync(getPrefix() + key, value);
 }
 
+// 大体量缓存（如 200+ 道菜谱、图片临时链）使用异步写入，不阻塞主线程渲染
+function setAsync(key, value) {
+  try {
+    wx.setStorage({ key: getPrefix() + key, data: value, fail() {} });
+  } catch (e) {}
+}
+
 function remove(key) {
   try {
     wx.removeStorageSync(getPrefix() + key);
   } catch (e) {}
 }
 
-module.exports = { get, set, remove };
+module.exports = { get, set, setAsync, remove };

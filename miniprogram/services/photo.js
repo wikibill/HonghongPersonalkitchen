@@ -1,21 +1,63 @@
-// 照片的显示地址。数据库里存的是云文件 ID（cloud://…），免费环境的云存储只有上传的人能读、权限也改不了，
-// 所以显示前先请云函数 api（管理员身份）换成临时链接：只给你那几本小本本里的照片换，缓存一会儿，过期了再换。
-// 云函数还没部署时退回直接用文件 ID：自己传的照片照样能看，家人传的看不到（「我的 → 检查一下云开发」会提示）。
+// 照片显示地址与持久化临时链缓存：
+// - 非 cloud:// 地址（https:// 或本地临时图）同步零延迟直出
+// - cloud:// 临时链按 90 分钟持久化到异步本地缓存，冷启动与翻页无需反复调用云函数换链
 const cloud = require("./cloud");
 const api = require("./api");
 const book = require("./book");
+const storage = require("../utils/storage");
 
-const TTL = 9 * 60 * 1000; // 临时链接至少 10 分钟有效，提前 1 分钟换新的
+const CACHE_KEY = "photo_url_cache";
+const TTL = 90 * 60 * 1000; // 云存储临时链默认 2 小时有效，缓存 90 分钟
 const BATCH = 50;
+const MAX_CACHE_ENTRIES = 400;
 const BOOK_PHOTO = /^cloud:\/\/[^/]+\/(?:books\/([\w-]+)\/)?(?:covers|thumbs|steps|logs|wishes)\/[^/]+$/;
 
-const cache = {}; // 文件 ID → { url, expires }
-let queue = []; // 等着换链接的 { id, resolve }
+let cache = null; // 延迟从本地存储恢复：{ [fileID]: { url, expires } }
+let queue = [];
 let timer = null;
-let functionMissing = false; // 云函数没部署：这次打开小程序里不再试
+let saveTimer = null;
+let functionMissing = false;
+
+function ensureCache() {
+  if (cache) return cache;
+  const stored = storage.get(CACHE_KEY);
+  const now = Date.now();
+  cache = {};
+  if (stored && typeof stored === "object") {
+    Object.keys(stored).forEach((id) => {
+      const entry = stored[id];
+      if (entry && entry.url && entry.expires > now) cache[id] = entry;
+    });
+  }
+  return cache;
+}
+
+function scheduleSave() {
+  if (saveTimer) return;
+  saveTimer = setTimeout(() => {
+    saveTimer = null;
+    const map = ensureCache();
+    const now = Date.now();
+    const entries = Object.entries(map)
+      .filter(([, v]) => v && v.url && v.expires > now)
+      .slice(-MAX_CACHE_ENTRIES);
+    const compact = Object.fromEntries(entries);
+    cache = compact;
+    storage.setAsync(CACHE_KEY, compact);
+  }, 400);
+}
 
 function isCloudFile(id) {
   return typeof id === "string" && id.indexOf("cloud://") === 0;
+}
+
+// 同步零延迟读取：非 cloud:// 原样返回，cloud:// 命中缓存直接返回，否则返回 null 走异步批量换链
+function peekUrl(id) {
+  if (!id) return "";
+  if (!isCloudFile(id)) return id;
+  const hit = ensureCache()[id];
+  if (hit && hit.expires > Date.now()) return hit.url;
+  return null;
 }
 
 async function flush() {
@@ -30,12 +72,13 @@ async function flush() {
     for (let i = 0; i < ids.length; i += BATCH) parts.push(api.call("urls", { fileIDs: ids.slice(i, i + BATCH) }));
     (await Promise.all(parts)).forEach((res) => Object.assign(urls, res.urls || {}));
     const expires = Date.now() + TTL;
+    const map = ensureCache();
     Object.keys(urls).forEach((id) => {
-      cache[id] = { url: urls[id], expires };
+      if (urls[id]) map[id] = { url: urls[id], expires };
     });
+    scheduleSave();
   } catch (err) {
     if (err.code === "NO_API" || cloud.isFunctionMissing(err)) functionMissing = true;
-    // 云函数调不通：直接用文件 ID，自己传的照片照样能显示
     ids.forEach((id) => {
       urls[id] = id;
     });
@@ -43,26 +86,27 @@ async function flush() {
   batch.forEach((b) => b.resolve(urls[b.id] || ""));
 }
 
-// 一张照片的显示地址：云文件换成临时链接，手机上的临时文件原样返回，换不到（文件没了、不是你那几本里的）返回空字符串。
-// 同一时间要显示的照片攒成一批，只调一次云函数。fresh：不用缓存（链接过期了）
 function urlOf(id, fresh) {
   if (!isCloudFile(id)) return Promise.resolve(id || "");
-  const hit = cache[id];
-  if (!fresh && hit && hit.expires > Date.now()) return Promise.resolve(hit.url);
+  if (!fresh) {
+    const hit = peekUrl(id);
+    if (hit) return Promise.resolve(hit);
+  }
   return new Promise((resolve) => {
     queue.push({ id, resolve });
-    if (!timer) timer = setTimeout(flush, 20); // 同一屏的照片攒一小会儿，一起换
+    if (!timer) timer = setTimeout(flush, 16);
   });
 }
 
-// 异步操作传入开始时的本本 ID，清理只处理这本的照片。
 function remove(ids, bookId = book.currentId()) {
   const list = [...new Set(ids.filter((id) => {
     const match = isCloudFile(id) && BOOK_PHOTO.exec(id);
     return match && (match[1] || "legacy") === bookId;
   }))];
   if (!list.length) return Promise.resolve();
-  list.forEach((id) => delete cache[id]);
+  const map = ensureCache();
+  list.forEach((id) => delete map[id]);
+  scheduleSave();
   return api.call("removeFiles", { bookId, fileIDs: list }).catch(async (err) => {
     if (err.code !== "NO_API") return;
     cloud.init();
@@ -72,7 +116,6 @@ function remove(ids, bookId = book.currentId()) {
   });
 }
 
-// 读一张照片的内容（base64），导出时自己读不到的照片（家人传的）用这个；读不到返回空字符串
 async function read(id) {
   try {
     return (await api.call("readFile", { fileID: id })).base64 || "";
@@ -81,7 +124,6 @@ async function read(id) {
   }
 }
 
-// 「我的 → 检查一下云开发」：试着给几张照片换链接，看照片还在不在
 async function check(fileIDs) {
   const list = [...new Set(fileIDs.filter(isCloudFile))].slice(0, BATCH);
   if (!list.length) return { name: "照片", ok: true, text: "还没有照片" };
@@ -95,4 +137,4 @@ async function check(fileIDs) {
   }
 }
 
-module.exports = { isCloudFile, urlOf, remove, read, check };
+module.exports = { isCloudFile, peekUrl, urlOf, remove, read, check };

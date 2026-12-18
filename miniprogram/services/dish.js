@@ -13,7 +13,7 @@ const samples = require("../data/samples");
 const { normalizeDish } = require("../utils/dish");
 
 const COLLECTION = "dishes";
-const STALE_MS = 15 * 1000; // 回到页面时，离上次同步超过 15 秒就去云上看看家人有没有改过
+const STALE_MS = 60 * 1000; // 回到页面时，离上次同步超过 60 秒再后台静默刷新，减少切 Tab 频繁请求
 
 // 跟菜谱一起刷新的：菜篮、库存、想吃清单（都在 plans 集合里），还有本本列表（有没有人申请加入、申请有没有通过）
 const SHARED = [planService, pantryService, wishService, bookService];

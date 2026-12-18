@@ -1,4 +1,5 @@
 const dishService = require("../../services/dish");
+const store = require("../../services/store");
 const bookService = require("../../services/book");
 const diagnose = require("../../services/diagnose");
 const categoryService = require("../../services/category");
@@ -56,7 +57,9 @@ Page({
       if (this.data.status === "ready") ui.toast(err.code === "NO_API" ? "云函数 api 尚未部署" : "网络异常，已展示本地缓存");
       return;
     }
-    if (this.dataVersion !== dishService.getVersion()) await this.loadData();
+    const nextCatVer = `${store.getVersion()}-${bookService.getVersion()}`;
+    if (this.catalogVersion !== nextCatVer) await this.loadData();
+    else if (this.allDishes) this.applyBasket(planService.getBasket());
     this.showBookNews();
   },
 
@@ -85,13 +88,17 @@ Page({
       this.setData({ showCart: false, flyers: [] });
       this.applyBasket(planService.getBasket());
     }
-    if (this.dataVersion !== undefined && this.dataVersion !== dishService.getVersion()) {
+    const nextCatVer = `${store.getVersion()}-${bookService.getVersion()}`;
+    if (this.catalogVersion !== undefined && this.catalogVersion !== nextCatVer) {
       this.loadData();
     }
     bookService.updateDot();
-    if (this.dataVersion !== undefined) {
+    if (this.catalogVersion !== undefined) {
       dishService.refreshIfStale().then((changed) => {
-        if (changed) this.loadData();
+        if (!changed) return;
+        const latestCatVer = `${store.getVersion()}-${bookService.getVersion()}`;
+        if (this.catalogVersion !== latestCatVer) this.loadData();
+        else if (this.allDishes) this.applyBasket(planService.getBasket());
         this.showBookNews();
       });
     }
@@ -119,6 +126,7 @@ Page({
       return;
     }
     this.dataVersion = dishService.getVersion();
+    this.catalogVersion = `${store.getVersion()}-${bookService.getVersion()}`;
     this.allDishes = dishes;
     const book = bookService.current();
     this.setData({ book: { initial: book.initial, shortName: book.shortName, family: book.family } });

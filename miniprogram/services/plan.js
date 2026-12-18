@@ -274,7 +274,7 @@ function computeTabState(value) {
   let shoppingBadge = "";
   if (hasOrders) {
     const merged = getAllOrderItems(p);
-    const dishes = store.listDishes();
+    const dishes = store.peekDishes();
     const planned = dishes.filter((d) => merged[d._id]).map((dish) => ({ dish, qty: merged[dish._id] }));
     const shopping = buildShoppingList(planned, p.checked, p.extras, pantry.getItems(), p.shoppingOverrides);
     const unbought = Math.max(0, shopping.total - shopping.done);

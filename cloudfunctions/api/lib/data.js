@@ -27,7 +27,7 @@ const {
 } = require("./common");
 
 const LOAD_BUDGET = 512 * 1024; // 一次最多回这么多字节，数据多了分几次给
-const LOAD_WINDOW = 100; // 资格和游标都在云端核对，每个集合只取接下来这一段
+const LOAD_WINDOW = 500; // 云函数服务端单次上限 1000，设 500 可让 200+ 道菜一次回包读完，减少串行往返
 const COPY_BATCH = 3; // 复制菜一次复制几道（带照片，3 秒内做得完）
 const ID = /^[\w-]{1,64}$/;
 

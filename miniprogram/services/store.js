@@ -40,9 +40,7 @@ const sortMeals = (list) => list.slice().sort((a, b) => b.createdAt - a.createdA
 
 function changed() {
   version += 1;
-  try {
-    storage.set(book.cacheKey(CACHE_KEY, loadedFor), state);
-  } catch (e) {} // 缓存写不进去不影响使用
+  storage.setAsync(book.cacheKey(CACHE_KEY, loadedFor), state);
 }
 
 // 换了一本：先清空，用到的时候再读那本的缓存、去云上取
@@ -165,6 +163,11 @@ function withStats(dish, map) {
   return dish;
 }
 
+// 内部只读零拷贝读取（不触发 JSON.parse/stringify，用于买菜角标等高频计算）
+function peekDishes() {
+  return current().dishes;
+}
+
 function listDishes() {
   const map = statsByDish();
   return clone(current().dishes).map((d) => withStats(d, map));
@@ -245,6 +248,7 @@ module.exports = {
   getVersion: () => version,
   listCategories,
   setCategories,
+  peekDishes,
   listDishes,
   getDish,
   putDish,
