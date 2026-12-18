@@ -38,7 +38,11 @@ function normalize(doc) {
     p.orders = doc.orders.map(normalizeOrder).filter(Boolean);
   } else {
     const single = normalizeOrder(doc && doc.order);
-    if (single) p.orders = [single];
+    if (single) {
+      p.orders = [single];
+      // 兼容旧版单单缓存：旧 doc.items 属于那份旧单，不残留到新草稿车
+      p.items = {};
+    }
   }
   p.order = p.orders.length ? p.orders[p.orders.length - 1] : null;
   return p;
@@ -157,9 +161,8 @@ async function changePlan(action, params, bookId) {
   await book.ready();
   const target = bookId || book.currentId();
   await doc.flushWrites();
-  const version = doc.getVersion();
   const result = await api.call(action, Object.assign({ bookId: target }, params));
-  if (result.plan && !doc.accept(result.plan, target, version) && target === book.currentId()) doc.sync().catch(() => {});
+  if (result.plan && !doc.acceptForce(result.plan, target) && target === book.currentId()) doc.sync().catch(() => {});
   return result;
 }
 

@@ -201,11 +201,6 @@ async function update(ctx, { bookId, collection, id, data }) {
       const { data: current } = await ref.get();
       if (!current) await ref.set({ data: { bookId, createdAt: Date.now() } });
       const res = await ref.update({ data: patch });
-      // 旧版从缓存决定是否撤单。删完最后一道时自动撤单，旧空单也不能跟着新加的菜继续。
-      if (updatesBasket && current && current.order &&
-          (!hasBasketItems(current.items) || !hasBasketItems((await ref.get()).data.items))) {
-        await ref.update({ data: { order: _.remove(), updatedAt: Date.now() } });
-      }
       return { updated: res.stats.updated };
     }));
   }
@@ -231,8 +226,7 @@ async function remove(ctx, { bookId, collection, id }) {
       if (plan && plan.items && Object.prototype.hasOwnProperty.call(plan.items, id)) {
         const items = Object.assign({}, plan.items);
         delete items[id];
-        const data = { items: _.set(items), updatedAt: Date.now() };
-        if (plan.order && !hasBasketItems(items)) data.order = _.remove();
+        const data = { items: Object.keys(items).length ? _.set(items) : _.remove(), updatedAt: Date.now() };
         await basket.update({ data });
       }
       return { removed: res.stats.removed };

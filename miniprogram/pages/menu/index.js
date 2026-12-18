@@ -80,10 +80,13 @@ Page({
 
   onShow() {
     planService.syncTabBar(this, 0);
+    // 回到菜单页时立即同步最新草稿车（下单后草稿车为空，确保 0 毫秒恢复全新「尚未点菜」状态）
+    if (this.allDishes) {
+      this.setData({ showCart: false, flyers: [] });
+      this.applyBasket(planService.getBasket());
+    }
     if (this.dataVersion !== undefined && this.dataVersion !== dishService.getVersion()) {
       this.loadData();
-    } else if (this.allDishes) {
-      this.applyBasket(planService.getBasket());
     }
     bookService.updateDot();
     if (this.dataVersion !== undefined) {

@@ -146,7 +146,8 @@ function createSharedDoc({ id, cacheKey, label, normalize, onChange }) {
 
   // 云端确认了整条记录时，避免旧的同步结果盖回来，也避免覆盖这期间的新改动。
   function accept(snapshot, bookId, baseVersion) {
-    if (bookId !== book.currentId() || baseVersion !== version) return false;
+    if (bookId !== book.currentId()) return false;
+    if (baseVersion !== undefined && baseVersion !== version) return false;
     writes += 1;
     value = normalize(snapshot);
     loadedFor = bookId;
@@ -156,8 +157,12 @@ function createSharedDoc({ id, cacheKey, label, normalize, onChange }) {
     return true;
   }
 
+  function acceptForce(snapshot, bookId) {
+    return accept(snapshot, bookId, undefined);
+  }
+
   return {
-    current, sync, whenFresh, syncIfStale, write, accept, change,
+    current, sync, whenFresh, syncIfStale, write, accept, acceptForce, change,
     writeConfirmed: (mutate, buildUpdate) => write(mutate, buildUpdate, true),
     flushWrites: () => queue,
     getVersion: () => version,

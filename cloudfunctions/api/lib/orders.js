@@ -39,6 +39,12 @@ function ordersOf(plan) {
   return single ? [single] : [];
 }
 
+function draftItemsOf(plan) {
+  const p = record(plan);
+  // 兼容旧版单单数据：若还没有 orders 数组但已有 order，旧 plan.items 属于那份旧单，不能残留进新草稿车
+  if (!Array.isArray(p.orders) && orderOf(p.order)) return {};
+  return basketOf(p.items);
+}
 function mergeOrderItems(orders, draftItems) {
   const merged = Object.assign({}, basketOf(draftItems));
   for (const order of orders) {
@@ -102,7 +108,7 @@ async function placeOrder(ctx, { bookId, info, expectedItems }) {
   return writing("plans", () => db.runTransaction(async (transaction) => {
     const ref = currentRef(transaction, book);
     const plan = (await ref.get()).data || {};
-    const items = basketOf(plan.items);
+    const items = draftItemsOf(plan);
     if (!Object.keys(items).length) throw fail("EMPTY_BASKET", "菜篮是空的，先去点几道菜");
     if (!sameBasket(items, basketOf(expectedItems))) {
       throw fail("BASKET_CHANGED", "菜篮刚变了，请重新确认要下单的菜");
@@ -120,7 +126,7 @@ async function placeOrder(ctx, { bookId, info, expectedItems }) {
     const now = Date.now();
     await ref.update({
       data: {
-        items: _.set({}),
+        items: _.remove(),
         orders: _.set(nextOrders),
         order: _.set(order),
         updatedAt: now,
@@ -167,11 +173,13 @@ async function cancelOrder(ctx, { bookId, orderId, revision }) {
       order: latest ? _.set(latest) : _.remove(),
       updatedAt: now,
     };
-    const nextPlan = Object.assign({}, plan, { orders: nextOrders, order: latest });
-    if (!nextOrders.length && !Object.keys(basketOf(plan.items)).length) {
+    const nextPlan = Object.assign({}, plan, { items: draftItemsOf(plan), orders: nextOrders, order: latest });
+    if (!nextOrders.length && !Object.keys(draftItemsOf(plan)).length) {
+      patch.items = _.remove();
       patch.checked = _.set({});
       patch.extras = _.set({});
       patch.shoppingOverrides = _.set({});
+      nextPlan.items = {};
       nextPlan.checked = {};
       nextPlan.extras = {};
       nextPlan.shoppingOverrides = {};
@@ -195,7 +203,7 @@ async function editBasket(ctx, { bookId, operation, ids, expectedItems, orderId 
       const latest = nextOrders.length ? nextOrders[nextOrders.length - 1] : null;
       const next = { items: {}, orders: nextOrders, order: latest };
       const patch = {
-        items: _.set({}),
+        items: _.remove(),
         orders: _.set(nextOrders),
         order: latest ? _.set(latest) : _.remove(),
         updatedAt: Date.now(),
