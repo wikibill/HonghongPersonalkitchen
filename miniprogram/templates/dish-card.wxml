@@ -16,7 +16,7 @@
       <view class="dish-foot">
         <view class="stepper">
           <view wx:if="{{basket[dish._id] > 0}}" class="stepper-btn picked-btn" data-id="{{dish._id}}" catchtap="onMinus" hover-class="tap" hover-stay-time="100" hover-stop-propagation><view class="css-check"></view></view>
-          <view wx:else class="stepper-btn plus" data-id="{{dish._id}}" catchtap="onPlus" hover-class="tap" hover-stay-time="100" hover-stop-propagation>+</view>
+          <view wx:elif="{{!ordered}}" class="stepper-btn plus" data-id="{{dish._id}}" catchtap="onPlus" hover-class="tap" hover-stay-time="100" hover-stop-propagation>+</view>
         </view>
       </view>
     </view>

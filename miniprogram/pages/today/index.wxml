@@ -1,4 +1,4 @@
-<!-- 菜篮里的一道菜（只能看，加减在菜单页底部的菜篮里）：缩略图、名字、用时、份数 -->
+<!-- 菜篮里的一道菜：缩略图、名字、用时、份数 -->
 <template name="orderRow">
   <view class="o-row" data-id="{{_id}}" bindtap="onOpenDish" hover-class="tap-row" hover-stay-time="100">
     <cloud-image wx:if="{{cover && !broken}}" class="o-thumb" src="{{cover}}" mode="aspectFill"
@@ -9,29 +9,6 @@
       <view wx:if="{{meta}}" class="o-meta">{{meta}}</view>
     </view>
     <text class="o-qty">×{{qty}}</text>
-  </view>
-</template>
-
-<!-- 点食材行勾到当前总量，再点取消勾选 -->
-<template name="shopRow">
-  <view class="shop-row {{checked ? 'done' : boughtText ? 'part' : ''}}" data-key="{{key}}" bindtap="onToggleItem" hover-class="tap-row" hover-stay-time="100">
-    <view class="check {{pop ? 'pop' : ''}}"><view wx:if="{{checked}}" class="css-check sm"></view><text wx:elif="{{boughtText}}">−</text></view>
-    <view class="shop-main">
-      <view class="shop-line">
-        <text class="shop-name">{{name}}</text>
-        <text wx:if="{{amountText}}" class="shop-amount">{{amountText}}</text>
-      </view>
-      <view wx:if="{{!checked && boughtText}}" class="shop-partial">
-        <text>已买 {{boughtText}}</text>
-        <text class="shop-left">还差 {{remainingText}}</text>
-      </view>
-      <view wx:if="{{dishesText || outOfStock}}" class="shop-dishes">
-        <text wx:if="{{outOfStock}}" class="shop-flag">家里用完了</text>{{dishesText}}
-      </view>
-    </view>
-    <view wx:if="{{buyAnyway}}" class="pill shop-act" data-key="{{key}}" catchtap="onBuyAnyway" hover-class="tap" hover-stay-time="100" hover-stop-propagation>这次不买</view>
-    <view wx:elif="{{action === 'have'}}" class="pill shop-act" data-name="{{name}}" catchtap="onHaveIt" hover-class="tap" hover-stay-time="100" hover-stop-propagation>家里有</view>
-    <view wx:elif="{{action === 'remove'}}" class="shop-remove" data-key="{{key}}" catchtap="onRemoveExtra" hover-class="tap" hover-stay-time="100" hover-stop-propagation>×</view>
   </view>
 </template>
 
@@ -60,7 +37,6 @@
 
   <!-- ========== 下单以后：点菜单 ========== -->
   <block wx:if="{{stage === 'ordered'}}">
-    <!-- 点菜单上的日子过了还没开饭：问一下做了没有 -->
     <view wx:if="{{overdue}}" class="banner">
       <text class="banner-text">{{overdue}}</text>
       <view class="banner-acts">
@@ -74,7 +50,7 @@
       <view class="t-sub">{{ticket.meal}}{{ticket.peopleText ? ' · ' + ticket.peopleText : ''}}</view>
       <view class="t-items">
         <view wx:for="{{ticket.items}}" wx:key="_id" class="t-item" data-id="{{item._id}}" bindtap="onOpenDish" hover-class="tap-row" hover-stay-time="100">
-          <view class="t-dish">{{item.name}}<text wx:if="{{item.added}}" class="t-added">加</text></view>
+          <view class="t-dish">{{item.name}}</view>
           <text class="t-qty">×{{item.qty}}</text>
         </view>
       </view>
@@ -86,7 +62,7 @@
     <view class="t-actions">
       <button class="t-act pri" open-type="share">发给 TA</button>
       <view class="t-act" bindtap="onSaveImage" hover-class="tap" hover-stay-time="100">存成图片</view>
-      <view class="t-act" bindtap="onAddMore" hover-class="tap" hover-stay-time="100">加菜</view>
+      <view class="t-act" bindtap="onGoShopping" hover-class="tap" hover-stay-time="100">买菜</view>
       <view class="t-act" bindtap="onEditOrder" hover-class="tap" hover-stay-time="100">改一改</view>
     </view>
   </block>
@@ -101,84 +77,6 @@
       <template is="orderRow" data="{{...item, broken: broken[item.cover]}}" />
     </block>
   </view>
-
-  <!-- 只剩自己加的要买的东西，还没点菜 -->
-  <view wx:else class="card o-nodish">
-    <text>还没点菜。</text><text class="o-link" bindtap="onGoMenu">去菜单点几道</text>
-  </view>
-
-  <!-- ========== 买菜清单（下单前先收起来） ========== -->
-  <view class="card shopping">
-    <view class="shopping-head">
-      <view class="shopping-title"><image class="ic lg" src="/images/icons/cart.png" />买菜清单</view>
-      <text class="shopping-progress">已买 {{shopping.done}}/{{shopping.total}}</text>
-      <view class="shop-copy hit" bindtap="onCopyList" hover-class="tap" hover-stay-time="100"><image class="ic sm" src="/images/icons/copy-gray.png" />复制</view>
-    </view>
-    <block wx:if="{{stage === 'ordered' || showShopping || !items.length}}">
-      <view class="shop-tools">
-        <view class="shopping-hint">买齐后勾选</view>
-        <view class="pill shop-filter {{onlyUnbought ? 'pri' : ''}}" aria-role="checkbox" aria-checked="{{onlyUnbought}}" bindtap="onToggleUnbought" hover-class="tap" hover-stay-time="100">只看没买的</view>
-      </view>
-
-      <view wx:if="{{onlyUnbought && shopping.done === shopping.total}}" class="shop-empty">没有待买的东西</view>
-
-      <view wx:if="{{onlyUnbought ? shopping.hasUnbought.buy : shopping.buy.length}}" class="shop-group">
-        <view class="shop-label">要买的</view>
-        <block wx:for="{{shopping.buy}}" wx:key="key">
-          <block wx:if="{{!onlyUnbought || !item.checked}}">
-            <template is="shopRow" data="{{...item, action: 'have'}}" />
-          </block>
-        </block>
-      </view>
-
-      <view wx:if="{{onlyUnbought ? shopping.hasUnbought.unknown : shopping.unknown.length}}" class="shop-group">
-        <view class="shop-label-row">
-          <text class="shop-label">调料：家里有的点「家里有」，以后就不提醒了</text>
-          <text class="shop-all" bindtap="onHaveAll">都有</text>
-        </view>
-        <block wx:for="{{shopping.unknown}}" wx:key="key">
-          <block wx:if="{{!onlyUnbought || !item.checked}}">
-            <template is="shopRow" data="{{...item, action: 'have'}}" />
-          </block>
-        </block>
-      </view>
-
-      <view class="shop-group">
-        <view class="shop-label">自己加的</view>
-        <block wx:for="{{shopping.extras}}" wx:key="key">
-          <block wx:if="{{!onlyUnbought || !item.checked}}">
-            <template is="shopRow" data="{{...item, action: 'remove'}}" />
-          </block>
-        </block>
-        <view class="shop-add" bindtap="onAddExtra" hover-class="tap" hover-stay-time="100">＋ 加一样（比如：牛奶、纸巾）</view>
-      </view>
-
-      <view wx:if="{{shopping.stocked.length && !onlyUnbought}}" class="shop-group">
-        <view class="shop-label-row" bindtap="onToggleStocked" hover-class="tap-row" hover-stay-time="100">
-          <text class="shop-label">家里有的 {{shopping.stocked.length}} 样</text>
-          <text class="shop-all">{{showStocked ? '收起' : '展开'}}</text>
-        </view>
-        <block wx:if="{{showStocked}}">
-          <view wx:for="{{shopping.stocked}}" wx:key="key" class="stock-row">
-            <view class="stock-main">
-              <view>{{item.name}}</view>
-              <view wx:if="{{item.amountText}}" class="stock-amount">{{item.amountText}}</view>
-            </view>
-            <view class="pill shop-act" data-key="{{item.key}}" bindtap="onBuyAnyway" hover-class="tap" hover-stay-time="100">这次也要买</view>
-            <view class="pill shop-act" data-key="{{item.key}}" bindtap="onRanOut" hover-class="tap" hover-stay-time="100">用完了</view>
-          </view>
-        </block>
-      </view>
-
-      <view class="pantry-link" bindtap="onOpenPantry" hover-class="tap" hover-stay-time="100">管理家里的库存</view>
-      <view wx:if="{{stage === 'picking' && items.length}}" class="shop-fold-up" bindtap="onToggleShopping" hover-class="tap-row" hover-stay-time="100">收起买菜清单</view>
-    </block>
-    <view wx:else class="shop-fold" bindtap="onToggleShopping" hover-class="tap-row" hover-stay-time="100">
-      <text>要买 {{shopping.total - shopping.done}} 样，下单以后照着买</text>
-      <text class="shop-all">展开</text>
-    </view>
-  </view>
-
 </view>
 
 <!-- 还没下单：去下单（确认点菜单） -->
@@ -187,11 +85,10 @@
   <view class="btn-primary order-btn" bindtap="onGoCheckout" hover-class="tap" hover-stay-time="100">去下单</view>
 </view>
 
-<!-- 下单以后：买齐了就开始做（几道菜一起做），做好了开饭 -->
+<!-- 下单以后：开始做菜 / 做好了开饭 -->
 <view wx:if="{{stage === 'ordered'}}" class="order-bar">
   <text class="order-bar-link" bindtap="onFinishMeal">做好了，开饭</text>
   <view class="btn-primary order-btn" bindtap="onStartCook" hover-class="tap" hover-stay-time="100">{{cooking ? '继续做菜' : '开始做菜（' + items.length + ' 道）'}}</view>
 </view>
 
-<!-- 画点菜单图片用的画布，不显示出来 -->
 <canvas type="2d" id="ticket-canvas" class="ticket-canvas"></canvas>

@@ -310,8 +310,12 @@ Page({
     });
   },
 
-  onAddMore() {
+  onBackMenu() {
     wx.switchTab({ url: "/pages/menu/index" });
+  },
+
+  onGoShopping() {
+    wx.switchTab({ url: "/pages/shopping/index" });
   },
 
   onShareAppMessage() {

@@ -77,6 +77,10 @@ Page({
   },
 
   onPlus() {
+    if (planService.getOrder()) {
+      ui.toast("本顿已下单，不可再加菜");
+      return;
+    }
     const isFirst = this.data.qty === 0;
     planService.add(this.data.dish._id);
     this.refreshQty();
@@ -85,6 +89,10 @@ Page({
   },
 
   onMinus() {
+    if (planService.getOrder()) {
+      ui.toast("本顿已下单，不可修改已点菜品");
+      return;
+    }
     planService.remove(this.data.dish._id);
     this.refreshQty();
   },
@@ -106,14 +114,8 @@ Page({
     const order = planService.getOrder();
     if (order) {
       if (!planService.getBasket()[id]) {
-        const ok = await ui.confirm({
-          title: "加菜一起做？",
-          content: `把「${this.data.dish.name}」加进点菜单 ${orderNoText(order.no)}，跟这顿的菜一起做`,
-          confirmText: "加菜",
-        });
-        if (!ok) return;
-        planService.add(id);
-        this.refreshQty();
+        ui.toast("本顿已下单，不可再加菜");
+        return;
       }
       wx.navigateTo({ url: `/pages/cook/index?from=basket&dish=${id}` });
       return;

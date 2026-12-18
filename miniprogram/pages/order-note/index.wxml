@@ -63,10 +63,13 @@
     </view>
   </view>
 
-  <!-- 底部操作区：置于点菜笺之外，仅保留两个极简胶囊按钮 -->
+  <!-- 底部操作区：置于点菜笺之外，取消「再加一道」，提供「返回菜单」「买菜」与「保存点菜笺」 -->
   <view class="note-actions">
-    <view class="action-btn secondary" bindtap="onAddMore" hover-class="tap" hover-stay-time="100">再加一道</view>
-    <view class="action-btn primary" bindtap="onSaveNote" hover-class="tap" hover-stay-time="100">{{saving ? '正在绘笺…' : '保存点菜笺'}}</view>
+    <view class="action-row">
+      <view class="action-btn secondary" bindtap="onBackMenu" hover-class="tap" hover-stay-time="100">返回菜单</view>
+      <view class="action-btn shop" bindtap="onGoShopping" hover-class="tap" hover-stay-time="100">买菜</view>
+    </view>
+    <view class="action-btn primary full" bindtap="onSaveNote" hover-class="tap" hover-stay-time="100">{{saving ? '正在绘笺…' : '保存点菜笺'}}</view>
   </view>
 
   <!-- 离屏画布：用于绘制高清竖版点菜笺长图并保存/发给家人 -->

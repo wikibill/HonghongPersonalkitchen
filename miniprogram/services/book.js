@@ -8,7 +8,7 @@ const ui = require("../utils/ui");
 const CURRENT_KEY = "book_current";
 const INFO_KEY = "book_info";
 const OLD_KEYS = ["cloud_cache", "plan_cache", "pantry_cache", "wish_cache", "cook_session"]; // 以前不分本本的缓存
-const MINE_TAB_INDEX = 3; // 「我的」Tab：有人申请加入你的家庭本本时显示小红点
+const MINE_TAB_INDEX = 4; // 「私厨」Tab：有人申请加入你的家庭本本时显示小红点
 const MAX_NAMES = 3; // 成员名字最多列几个
 
 const clone = (v) => JSON.parse(JSON.stringify(v));

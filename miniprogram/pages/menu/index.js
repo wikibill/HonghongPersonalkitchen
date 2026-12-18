@@ -234,6 +234,10 @@ Page({
   },
 
   onPlus(e) {
+    if (planService.getOrder()) {
+      ui.toast("本顿已下单，不可再加菜");
+      return;
+    }
     const id = e.currentTarget.dataset.id;
     if (this.data.basket[id] > 0) return;
     this.launchFlyCard(id);
@@ -241,6 +245,10 @@ Page({
   },
 
   onMinus(e) {
+    if (planService.getOrder()) {
+      ui.toast("本顿已下单，不可修改已点菜品");
+      return;
+    }
     const id = e.currentTarget.dataset.id;
     let basket = this.data.basket;
     while (basket[id] > 0) {
@@ -318,10 +326,18 @@ Page({
   noop() {},
 
   onCartPlus(e) {
+    if (planService.getOrder()) {
+      ui.toast("本顿已下单，不可再加菜");
+      return;
+    }
     this.applyBasket(planService.add(e.currentTarget.dataset.id));
   },
 
   onCartMinus(e) {
+    if (planService.getOrder()) {
+      ui.toast("本顿已下单，不可修改已点菜品");
+      return;
+    }
     this.applyBasket(planService.remove(e.currentTarget.dataset.id));
   },
 

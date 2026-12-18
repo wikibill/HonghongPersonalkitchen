@@ -284,34 +284,48 @@
 
 .note-actions {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
   width: 640rpx;
-  margin-top: 48rpx;
+  margin-top: 40rpx;
   box-sizing: border-box;
 }
 
+.action-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin-bottom: 20rpx;
+}
+
 .action-btn {
-  height: 88rpx;
-  border-radius: 44rpx;
+  height: 86rpx;
+  border-radius: 43rpx;
   font-family: var(--font-sans);
   font-size: 28rpx;
   font-weight: 500;
   letter-spacing: 2rpx;
-  line-height: 86rpx;
+  line-height: 84rpx;
   text-align: center;
   box-sizing: border-box;
 }
 
 .action-btn.secondary {
-  width: 240rpx;
+  width: 306rpx;
   border: 1rpx solid var(--ink);
   background: transparent;
   color: var(--ink);
 }
 
-.action-btn.primary {
-  width: 372rpx;
+.action-btn.shop {
+  width: 306rpx;
+  border: 1rpx solid var(--cinnabar);
+  background: var(--cinnabar);
+  color: #ffffff;
+}
+
+.action-btn.primary.full {
+  width: 100%;
   border: 1rpx solid var(--ink);
   background: var(--ink);
   color: #fcfbf8;

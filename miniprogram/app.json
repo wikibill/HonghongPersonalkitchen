@@ -2,6 +2,7 @@
   "pages": [
     "pages/menu/index",
     "pages/today/index",
+    "pages/shopping/index",
     "pages/logs/index",
     "pages/mine/index",
     "pages/dish-detail/index",
@@ -48,6 +49,12 @@
         "text": "点笺",
         "iconPath": "images/tabbar/today.png",
         "selectedIconPath": "images/tabbar/today-active.png"
+      },
+      {
+        "pagePath": "pages/shopping/index",
+        "text": "买菜",
+        "iconPath": "images/tabbar/shopping.png",
+        "selectedIconPath": "images/tabbar/shopping-active.png"
       },
       {
         "pagePath": "pages/logs/index",

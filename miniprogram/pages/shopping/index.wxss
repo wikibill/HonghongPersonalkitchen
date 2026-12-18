@@ -1,0 +1,252 @@
+.shopping-page {
+  padding: 20rpx 24rpx 48rpx;
+}
+
+.shopping-page .card {
+  margin: 0;
+}
+
+.empty-extra {
+  margin-top: 28rpx;
+  font-size: var(--fs-sub);
+  color: var(--wood);
+}
+
+.shopping-head {
+  display: flex;
+  align-items: center;
+}
+
+.shopping-title {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  font-family: var(--font-serif);
+  font-size: var(--fs-title);
+  font-weight: 600;
+  letter-spacing: 1rpx;
+}
+
+.shop-copy {
+  display: flex;
+  align-items: center;
+  margin-left: 24rpx;
+  padding: 6rpx 18rpx;
+  border: 1rpx solid var(--line);
+  border-radius: 24rpx;
+  font-size: var(--fs-small);
+  color: var(--text-2);
+}
+
+.shopping-progress {
+  font-size: 24rpx;
+  color: var(--scallion);
+}
+
+.shop-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 14rpx;
+}
+
+.shopping-hint {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-tiny);
+  line-height: 1.6;
+  color: var(--text-3);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.shop-filter {
+  flex-shrink: 0;
+  margin-left: 12rpx;
+}
+
+.shop-empty {
+  padding-top: 16rpx;
+  font-size: var(--fs-small);
+  color: var(--text-3);
+}
+
+.shop-group {
+  margin-top: 24rpx;
+}
+
+.shop-label {
+  padding-bottom: 6rpx;
+  font-size: 24rpx;
+  color: var(--wood);
+}
+
+.shop-label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.shop-all {
+  flex-shrink: 0;
+  margin-left: 16rpx;
+  font-size: 24rpx;
+  color: var(--wood);
+  text-decoration: underline;
+}
+
+.shop-row {
+  display: flex;
+  align-items: center;
+  padding: 16rpx 0;
+  border-bottom: 1rpx solid var(--line);
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 40rpx;
+  height: 40rpx;
+  margin-right: 20rpx;
+  border: 3rpx solid var(--divider);
+  border-radius: 50%;
+  text-align: center;
+  font-size: 24rpx;
+  font-weight: 700;
+  line-height: 36rpx;
+  color: #fff;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+.shop-row.done .check {
+  border-color: var(--scallion);
+  background: var(--scallion);
+}
+
+.shop-row.part .check {
+  border-color: var(--apricot);
+  background: var(--apricot);
+  color: var(--wood);
+}
+
+.check.pop {
+  animation: check-pop 0.3s ease-out;
+}
+
+@keyframes check-pop {
+  0% {
+    transform: scale(0.6);
+  }
+  60% {
+    transform: scale(1.18);
+  }
+}
+
+.shop-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.shop-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.shop-name {
+  min-width: 0;
+  font-size: 28rpx;
+  word-break: break-all;
+  transition: color 0.2s;
+}
+
+.shop-amount {
+  max-width: 60%;
+  margin-left: 16rpx;
+  font-size: 26rpx;
+  text-align: right;
+  word-break: break-all;
+  color: var(--text-2);
+}
+
+.shop-partial {
+  margin-top: 4rpx;
+  font-size: var(--fs-tiny);
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
+.shop-left {
+  margin-left: 12rpx;
+  font-weight: 600;
+  color: var(--wood);
+}
+
+.shop-dishes {
+  margin-top: 2rpx;
+  font-size: 22rpx;
+  color: var(--text-3);
+}
+
+.shop-flag {
+  margin-right: 10rpx;
+  padding: 0 8rpx;
+  border-radius: 6rpx;
+  background: var(--cinnabar-tint);
+  color: var(--danger);
+}
+
+.shop-row.done .shop-name,
+.shop-row.done .shop-amount {
+  color: var(--text-3);
+  text-decoration: line-through;
+}
+
+.shop-act {
+  flex-shrink: 0;
+  margin-left: 16rpx;
+}
+
+.shop-remove {
+  flex-shrink: 0;
+  width: 56rpx;
+  text-align: center;
+  font-size: 36rpx;
+  color: var(--text-3);
+}
+
+.shop-add {
+  padding: 20rpx 0 4rpx;
+  font-size: 26rpx;
+  color: var(--wood);
+}
+
+.stock-row {
+  display: flex;
+  align-items: center;
+  padding: 12rpx 0;
+  border-bottom: 1rpx solid var(--line);
+  font-size: 26rpx;
+  color: var(--text-2);
+}
+
+.stock-main {
+  flex: 1;
+  min-width: 0;
+  word-break: break-all;
+}
+
+.stock-amount {
+  font-size: 24rpx;
+  color: var(--text-3);
+}
+
+.pantry-link {
+  margin-top: 24rpx;
+  text-align: center;
+  font-size: 24rpx;
+  color: var(--wood);
+}

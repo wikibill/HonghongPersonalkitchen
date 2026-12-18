@@ -37,7 +37,7 @@
       <view class="search-wish" bindtap="onWishFromSearch" hover-class="tap" hover-stay-time="100">记入想吃清单</view>
     </view>
     <block wx:for="{{searchResults}}" wx:key="_id">
-      <template is="dishCard" data="{{dish: item, basket: basket, broken: broken}}" />
+      <template is="dishCard" data="{{dish: item, basket: basket, broken: broken, ordered: ordered}}" />
     </block>
   </scroll-view>
 
@@ -98,7 +98,7 @@
             此栏暂无菜品，<text class="section-add">点击新增</text>
           </view>
           <block wx:for="{{activeSection.dishes}}" wx:key="_id">
-            <template is="dishCard" data="{{dish: item, basket: basket, broken: broken}}" />
+            <template is="dishCard" data="{{dish: item, basket: basket, broken: broken, ordered: ordered}}" />
           </block>
           <view class="list-end">— 本页已尽 —</view>
         </view>
