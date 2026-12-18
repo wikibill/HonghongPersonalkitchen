@@ -1,97 +1,143 @@
-<!-- 独立买菜清单 Tab 页：自动汇总当前已选菜品所需食材，并与家中库存对比 -->
+<!-- 买菜清单：新中式极简采买单（零行尾按钮堆砌，点击左侧圆框勾选，底部浮出操作条） -->
 <template name="shopRow">
-  <view class="shop-row {{checked ? 'done' : boughtText ? 'part' : ''}}" data-key="{{key}}" bindtap="onToggleItem" hover-class="tap-row" hover-stay-time="100">
-    <view class="check {{pop ? 'pop' : ''}}"><view wx:if="{{checked}}" class="css-check sm"></view><text wx:elif="{{boughtText}}">−</text></view>
-    <view class="shop-main">
-      <view class="shop-line">
-        <text class="shop-name">{{name}}</text>
-        <text wx:if="{{amountText}}" class="shop-amount">{{amountText}}</text>
-      </view>
-      <view wx:if="{{!checked && boughtText}}" class="shop-partial">
-        <text>已买 {{boughtText}}</text>
-        <text class="shop-left">还差 {{remainingText}}</text>
-      </view>
-      <view wx:if="{{dishesText || outOfStock}}" class="shop-dishes">
-        <text wx:if="{{outOfStock}}" class="shop-flag">家里用完了</text>{{dishesText}}
-      </view>
+  <view
+    class="shop-row {{checked ? 'done' : ''}} {{selected ? 'selecting' : ''}}"
+    data-key="{{key}}"
+    data-name="{{name}}"
+    data-group="{{group}}"
+    data-checked="{{checked}}"
+    bindtap="onTapRow"
+    hover-class="tap-row"
+    hover-stay-time="100"
+  >
+    <view class="check-box {{selected ? 'is-selected' : checked ? 'is-done' : ''}}">
+      <view wx:if="{{selected || checked}}" class="css-check sm"></view>
     </view>
-    <view wx:if="{{buyAnyway}}" class="pill shop-act" data-key="{{key}}" catchtap="onBuyAnyway" hover-class="tap" hover-stay-time="100" hover-stop-propagation>这次不买</view>
-    <view wx:elif="{{action === 'have'}}" class="pill shop-act" data-name="{{name}}" catchtap="onHaveIt" hover-class="tap" hover-stay-time="100" hover-stop-propagation>家里有</view>
-    <view wx:elif="{{action === 'remove'}}" class="shop-remove" data-key="{{key}}" catchtap="onRemoveExtra" hover-class="tap" hover-stay-time="100" hover-stop-propagation>×</view>
+    <view class="row-name-wrap">
+      <text class="row-name">{{name}}</text>
+      <text wx:if="{{outOfStock}}" class="micro-stamp">缺</text>
+      <text wx:if="{{buyAnyway}}" class="micro-tag">复购</text>
+    </view>
+    <text wx:if="{{amountText}}" class="row-amount">{{amountText}}</text>
   </view>
 </template>
 
-<view wx:if="{{!hasContent}}" class="empty">
-  <image class="empty-img" src="/images/empty/basket.png" />
+<!-- 空状态 -->
+<view wx:if="{{!hasContent}}" class="empty-wrap">
+  <view class="empty-seal">采买</view>
   <view class="empty-title">暂无待买食材</view>
-  <view class="empty-desc">先去膳谱点几道菜，系统会自动合并买菜清单</view>
-  <view class="btn-primary" bindtap="onGoMenu" hover-class="tap" hover-stay-time="100">去膳谱点菜</view>
-  <view class="empty-extra" bindtap="onAddExtra" hover-class="tap" hover-stay-time="100">＋ 先记一样要买的东西</view>
+  <view class="empty-desc">在膳谱下单后，所需食材会自动汇总于此</view>
+  <view class="empty-actions">
+    <view class="btn-primary" bindtap="onGoMenu" hover-class="tap" hover-stay-time="100">前往膳谱</view>
+    <view class="empty-sub-btn" bindtap="onAddExtra" hover-class="tap" hover-stay-time="100">＋ 顺手记一样</view>
+  </view>
 </view>
 
-<view wx:else class="shopping-page">
-  <view class="card shopping">
-    <view class="shopping-head">
-      <view class="shopping-title"><image class="ic lg" src="/images/icons/cart.png" />买菜清单</view>
-      <text class="shopping-progress">已买 {{shopping.done}}/{{shopping.total}}</text>
-      <view class="shop-copy hit" bindtap="onCopyList" hover-class="tap" hover-stay-time="100"><image class="ic sm" src="/images/icons/copy-gray.png" />复制</view>
-    </view>
-
-    <view class="shop-tools">
-      <view class="shopping-hint">{{dishesSummary || '买齐后勾选'}}</view>
-      <view class="pill shop-filter {{onlyUnbought ? 'pri' : ''}}" aria-role="checkbox" aria-checked="{{onlyUnbought}}" bindtap="onToggleUnbought" hover-class="tap" hover-stay-time="100">只看没买的</view>
-    </view>
-
-    <view wx:if="{{onlyUnbought && shopping.done === shopping.total}}" class="shop-empty">没有待买的东西</view>
-
-    <view wx:if="{{onlyUnbought ? shopping.hasUnbought.buy : shopping.buy.length}}" class="shop-group">
-      <view class="shop-label">要买的</view>
-      <block wx:for="{{shopping.buy}}" wx:key="key">
-        <block wx:if="{{!onlyUnbought || !item.checked}}">
-          <template is="shopRow" data="{{...item, action: 'have'}}" />
-        </block>
-      </block>
-    </view>
-
-    <view wx:if="{{onlyUnbought ? shopping.hasUnbought.unknown : shopping.unknown.length}}" class="shop-group">
-      <view class="shop-label-row">
-        <text class="shop-label">调料：家里有的点「家里有」，以后不再提醒</text>
-        <text class="shop-all" bindtap="onHaveAll">都有</text>
+<view wx:else class="shopping-page {{selectedCount ? 'has-select-bar' : ''}}">
+  <!-- 顶部画册感抬头 -->
+  <view class="shop-header">
+    <view class="header-left">
+      <view class="header-title">采买单</view>
+      <view class="header-sub">
+        <text wx:if="{{remainingCount > 0}}">待买 <text class="sub-accent">{{remainingCount}}</text> 项</text>
+        <text wx:else class="sub-done">已全部备齐</text>
+        <text wx:if="{{shopping.done > 0}}" class="sub-sep">· 已买 {{shopping.done}}</text>
       </view>
-      <block wx:for="{{shopping.unknown}}" wx:key="key">
-        <block wx:if="{{!onlyUnbought || !item.checked}}">
-          <template is="shopRow" data="{{...item, action: 'have'}}" />
-        </block>
-      </block>
     </view>
-
-    <view class="shop-group">
-      <view class="shop-label">自己加的</view>
-      <block wx:for="{{shopping.extras}}" wx:key="key">
-        <block wx:if="{{!onlyUnbought || !item.checked}}">
-          <template is="shopRow" data="{{...item, action: 'remove'}}" />
-        </block>
-      </block>
-      <view class="shop-add" bindtap="onAddExtra" hover-class="tap" hover-stay-time="100">＋ 加一样（比如：牛奶、纸巾）</view>
+    <view class="header-acts">
+      <view
+        class="h-pill {{onlyUnbought ? 'active' : ''}}"
+        bindtap="onToggleUnbought"
+        hover-class="tap"
+        hover-stay-time="100"
+      >只看未买</view>
+      <view class="h-pill" bindtap="onCopyList" hover-class="tap" hover-stay-time="100">复制</view>
     </view>
+  </view>
 
-    <view wx:if="{{shopping.stocked.length && !onlyUnbought}}" class="shop-group">
-      <view class="shop-label-row" bindtap="onToggleStocked" hover-class="tap-row" hover-stay-time="100">
-        <text class="shop-label">家里有的 {{shopping.stocked.length}} 样</text>
-        <text class="shop-all">{{showStocked ? '收起' : '展开'}}</text>
+  <view wx:if="{{onlyUnbought && remainingCount === 0}}" class="all-done-card">
+    <view class="all-done-title">采买已毕</view>
+    <view class="all-done-desc">清单内食材均已备齐</view>
+  </view>
+
+  <!-- 分组 1：待买 -->
+  <view wx:if="{{onlyUnbought ? shopping.hasUnbought.buy : shopping.buy.length}}" class="group-card">
+    <view class="group-head">
+      <view class="group-title-wrap">
+        <view class="group-dot"></view>
+        <text class="group-title">待 买</text>
       </view>
-      <block wx:if="{{showStocked}}">
-        <view wx:for="{{shopping.stocked}}" wx:key="key" class="stock-row">
-          <view class="stock-main">
-            <view>{{item.name}}</view>
-            <view wx:if="{{item.amountText}}" class="stock-amount">{{item.amountText}}</view>
-          </view>
-          <view class="pill shop-act" data-key="{{item.key}}" bindtap="onBuyAnyway" hover-class="tap" hover-stay-time="100">这次也要买</view>
-          <view class="pill shop-act" data-key="{{item.key}}" bindtap="onRanOut" hover-class="tap" hover-stay-time="100">用完了</view>
-        </view>
-      </block>
+      <text class="group-num">{{buyUnboughtCount}}</text>
     </view>
+    <block wx:for="{{shopping.buy}}" wx:key="key">
+      <block wx:if="{{!onlyUnbought || !item.checked}}">
+        <template is="shopRow" data="{{...item, group: 'buy', selected: !!selectedMap[item.key]}}" />
+      </block>
+    </block>
+  </view>
 
-    <view class="pantry-link" bindtap="onOpenPantry" hover-class="tap" hover-stay-time="100">管理家里的库存</view>
+  <!-- 分组 2：调料 -->
+  <view wx:if="{{onlyUnbought ? shopping.hasUnbought.unknown : shopping.unknown.length}}" class="group-card">
+    <view class="group-head">
+      <text class="group-title">调 料</text>
+      <text class="group-action" bindtap="onHaveAll">全在库存</text>
+    </view>
+    <block wx:for="{{shopping.unknown}}" wx:key="key">
+      <block wx:if="{{!onlyUnbought || !item.checked}}">
+        <template is="shopRow" data="{{...item, group: 'unknown', selected: !!selectedMap[item.key]}}" />
+      </block>
+    </block>
+  </view>
+
+  <!-- 分组 3：另购 -->
+  <view class="group-card">
+    <view class="group-head">
+      <text class="group-title">另 购</text>
+      <text class="group-action" bindtap="onAddExtra">＋ 添一项</text>
+    </view>
+    <block wx:for="{{shopping.extras}}" wx:key="key">
+      <block wx:if="{{!onlyUnbought || !item.checked}}">
+        <template is="shopRow" data="{{...item, group: 'extras', selected: !!selectedMap[item.key]}}" />
+      </block>
+    </block>
+    <view wx:if="{{!shopping.extras.length}}" class="extra-placeholder" bindtap="onAddExtra" hover-class="tap" hover-stay-time="100">
+      顺手记下水果、牛奶等日用
+    </view>
+  </view>
+
+  <!-- 分组 4：家中常备（静默收起，不干扰采买视线） -->
+  <view class="pantry-card">
+    <view class="pantry-head" bindtap="onToggleStocked" hover-class="tap-row" hover-stay-time="100">
+      <text class="pantry-title">家中常备</text>
+      <view class="pantry-right">
+        <text class="pantry-count">{{shopping.stocked.length}} 样</text>
+        <text class="pantry-link-inline" catchtap="onOpenPantry">管理</text>
+      </view>
+    </view>
+    <view wx:if="{{showStocked && shopping.stocked.length}}" class="pantry-list">
+      <view
+        wx:for="{{shopping.stocked}}"
+        wx:key="key"
+        class="pantry-chip"
+        data-key="{{item.key}}"
+        data-name="{{item.name}}"
+        bindtap="onTapStocked"
+        hover-class="tap"
+        hover-stay-time="100"
+      >{{item.name}}</view>
+    </view>
+  </view>
+</view>
+
+<!-- 选中条目后浮出的高级黑棕色操作条 -->
+<view wx:if="{{selectedCount > 0}}" class="select-bar">
+  <view class="select-info" bindtap="onClearSelect">
+    <text class="select-num">已选 {{selectedCount}}</text>
+    <text class="select-cancel">取消</text>
+  </view>
+  <view class="select-btns">
+    <view wx:if="{{canMarkStock}}" class="s-btn outline" bindtap="onBatchStock" hover-class="tap" hover-stay-time="100">家里有</view>
+    <view wx:if="{{canRemoveExtra}}" class="s-btn outline" bindtap="onBatchRemove" hover-class="tap" hover-stay-time="100">删除</view>
+    <view class="s-btn primary" bindtap="onBatchBought" hover-class="tap" hover-stay-time="100">已买</view>
   </view>
 </view>
