@@ -294,7 +294,6 @@ Page({
   },
 
   cartItemsOf(basket) {
-    const order = planService.getOrder();
     return (this.allDishes || [])
       .filter((d) => basket[d._id])
       .map((d) => ({
@@ -303,7 +302,7 @@ Page({
         cover: d.coverThumb || d.cover,
         initial: d.name.slice(0, 1),
         qty: basket[d._id],
-        added: !!order && basket[d._id] > (order.items[d._id] || 0),
+        added: false,
       }));
   },
 

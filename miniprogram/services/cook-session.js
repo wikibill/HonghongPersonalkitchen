@@ -33,27 +33,36 @@ function sessionAt(key) {
   };
 }
 
+function orderKey(orderId, bookId) {
+  return book.cacheKey(`${KEY}_${orderId}`, bookId);
+}
+
 function load(order, bookId = book.currentId()) {
   if (!order) return null;
-  const session = sessionAt(book.cacheKey(KEY, bookId));
+  const session = sessionAt(orderKey(order.id, bookId)) || sessionAt(book.cacheKey(KEY, bookId));
   if (!session) return null;
   if (session.orderId) return session.orderId === order.id ? session : null;
-  // 旧版只记时间。只接回当时已经存在的旧单，重新下单后从头开始。
   return order.id.startsWith("legacy-") && order.orderedAt && session.startedAt >= order.orderedAt ? session : null;
 }
 
 function saveAt(key, session) {
   try {
     storage.set(key, Object.assign({}, session, { updatedAt: Date.now() }));
-  } catch (e) {} // 存不下也不影响做菜，只是退出后不能接着做
+  } catch (e) {}
 }
 
 function save(session, order, bookId) {
-  if (order) saveAt(book.cacheKey(KEY, bookId), Object.assign({}, session, { orderId: order.id }));
+  if (order) saveAt(orderKey(order.id, bookId), Object.assign({}, session, { orderId: order.id }));
 }
 
 function clear(order, bookId = book.currentId()) {
-  if (!order || load(order, bookId)) storage.remove(book.cacheKey(KEY, bookId));
+  if (order) {
+    storage.remove(orderKey(order.id, bookId));
+    const legacy = sessionAt(book.cacheKey(KEY, bookId));
+    if (legacy && (!legacy.orderId || legacy.orderId === order.id)) storage.remove(book.cacheKey(KEY, bookId));
+    return;
+  }
+  storage.remove(book.cacheKey(KEY, bookId));
 }
 
 function soloKey(dishId, bookId) {

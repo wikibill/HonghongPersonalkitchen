@@ -139,7 +139,7 @@ async function targetBook(expectedId = book.currentId()) {
 }
 
 function hasPlan(plan) {
-  return !!(plan && (plan.order || [plan.items, plan.extras, plan.checked, plan.shoppingOverrides].some((part) => Object.keys(record(part)).length)));
+  return !!(plan && (plan.order || (Array.isArray(plan.orders) && plan.orders.length) || [plan.items, plan.extras, plan.checked, plan.shoppingOverrides].some((part) => Object.keys(record(part)).length)));
 }
 
 async function inspect(raw) {

@@ -62,7 +62,7 @@ async function summary() {
 
 function hasData(key, value) {
   if (key === "recipes") return true; // ensureLoaded 已经拿到数据，可能是一本空本本。
-  if (key === "plan") return !!value.order || [value.items, value.checked, value.extras, value.shoppingOverrides]
+  if (key === "plan") return !!value.order || (Array.isArray(value.orders) && value.orders.length > 0) || [value.items, value.checked, value.extras, value.shoppingOverrides]
     .some((items) => Object.keys(items || {}).length);
   return Object.keys(value).length > 0;
 }

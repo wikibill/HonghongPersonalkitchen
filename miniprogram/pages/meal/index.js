@@ -243,11 +243,12 @@ Page({
 
   async refreshOrder() {
     await planService.sync().catch(() => {});
-    const { order, items } = planService.getPlan();
-    if (bookService.currentId() !== this.bookId || !order || order.id !== this.order.id) {
+    const order = planService.getOrder(this.order && this.order.id);
+    if (bookService.currentId() !== this.bookId || !order) {
       wx.navigateBack();
       return;
     }
+    const items = order.items || {};
     const dishes = await dishService.listDishes();
     if (bookService.currentId() !== this.bookId) {
       wx.navigateBack();

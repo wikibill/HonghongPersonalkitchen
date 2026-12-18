@@ -163,6 +163,7 @@ Page({
           this.refresh();
         }
       },
+      fail() {},
     });
   },
 

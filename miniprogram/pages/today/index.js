@@ -249,20 +249,23 @@ Page({
 
   prepareCard(t) {
     if (!t) return Promise.resolve("");
+    this.cardKeys = this.cardKeys || {};
+    this.cardImages = this.cardImages || {};
+    this.cardPromises = this.cardPromises || {};
     const data = this.ticketData(t, "已下单");
     const key = JSON.stringify(data);
-    if (key === this.cardKey) return this.cardPromise;
-    this.cardKey = key;
-    this.cardImage = "";
-    this.cardPromise = ticketUtil
+    if (key === this.cardKeys[t.id]) return this.cardPromises[t.id];
+    this.cardKeys[t.id] = key;
+    this.cardImages[t.id] = "";
+    this.cardPromises[t.id] = ticketUtil
       .getCanvas(this)
       .then((canvas) => ticketUtil.cardImage(canvas, data))
       .then((path) => {
-        if (this.cardKey === key) this.cardImage = path;
+        if (this.cardKeys[t.id] === key) this.cardImages[t.id] = path;
         return path;
       })
       .catch(() => "");
-    return this.cardPromise;
+    return this.cardPromises[t.id];
   },
 
   onShareAppMessage(res) {
@@ -272,7 +275,8 @@ Page({
     const book = `?book=${bookService.currentId()}`;
     if (!ticket) return { title: "鸿鸿小私厨：今天吃什么", path: `/pages/menu/index${book}` };
     const share = { title: shareTitle(ticket), path: `/pages/today/index${book}&orderId=${encodeURIComponent(ticket.id)}` };
-    if (this.cardImage) return Object.assign({ imageUrl: this.cardImage }, share);
+    const cached = this.cardImages && this.cardImages[ticket.id];
+    if (cached) return Object.assign({ imageUrl: cached }, share);
     return Object.assign({}, share, {
       promise: this.prepareCard(ticket).then((imageUrl) => (imageUrl ? Object.assign({ imageUrl }, share) : share)),
     });

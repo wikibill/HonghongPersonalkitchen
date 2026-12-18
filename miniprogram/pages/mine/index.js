@@ -85,6 +85,7 @@ Page({
       stockCount: pantryService.list().inStock.length,
       orderCount: meals.filter((m) => m.no > 0 && recordedMeals.has(m._id)).length,
     });
+    planService.syncTabBar(this, 4);
   },
 
   onOpenWishes() {

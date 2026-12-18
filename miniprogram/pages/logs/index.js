@@ -91,6 +91,7 @@ Page({
     const months = groupByMonth(logs, this.names, this.meals);
     this.setData({ months, loaded: true });
     this.renderCalendar();
+    planService.syncTabBar(this, 3);
   },
 
   renderCalendar() {

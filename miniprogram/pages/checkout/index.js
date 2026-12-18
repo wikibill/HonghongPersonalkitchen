@@ -251,14 +251,14 @@ Page({
     await this.load();
   },
 
-  // 撤单（只在改一改里）：点的菜还在菜篮里；编号不占，再下单还是这个号。一起做的进度清掉
+  // 取消点单（只在改一改里）：移除这份点笺，不影响其他点笺
   async onCancelOrder() {
     if (this.busy || !this.order) return;
     const cooking = !!cookSession.load(this.order, this.bookId);
     const ok = await ui.confirm({
-      title: "撤掉这张点菜单？",
-      content: `点的菜还在菜篮里，改好了可以再下单，编号还是这个。${cooking ? "一起做的进度会清掉。" : ""}`,
-      confirmText: "撤单",
+      title: "取消这份点单？",
+      content: `取消后将移除这份点笺，不影响其他点笺。${cooking ? "一起做的进度也会清掉。" : ""}`,
+      confirmText: "取消点单",
       danger: true,
     });
     if (!ok) return;
@@ -266,13 +266,14 @@ Page({
     try {
       await planService.cancelOrder(this.order, this.bookId);
     } catch (err) {
-      await this.onOrderConflict(err, "没撤成");
+      await this.onOrderConflict(err, "没取消成");
       return;
     } finally {
       this.busy = false;
     }
     cookSession.clear(this.order, this.bookId);
-    wx.navigateBack({ success: () => ui.toast("撤掉了") });
+    planService.updateBadge();
+    wx.navigateBack({ success: () => ui.toast("已取消点单") });
   },
 
   // ---------- 跳转 ----------

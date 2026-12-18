@@ -140,15 +140,13 @@ Page({
     wx.navigateTo({ url: `/pages/log-edit/index?id=${e.currentTarget.dataset.id}&fromOrders=1` });
   },
 
-  // 再来一单：这顿的菜按当时的份数放回菜篮
+  // 再来一单：这顿的菜按当时的份数放入新一份菜篮草稿，直接去确认下单
   async onReorder(e) {
     if (!(await mealService.reorder(e.currentTarget.dataset.id))) {
       ui.toast("这顿的菜都已经删掉了");
       return;
     }
-    // 已经下了单：就是给这单加菜；还没下单：去确认点菜单
-    if (planService.getOrder()) wx.switchTab({ url: "/pages/today/index", success: () => ui.toast("加进点菜单了") });
-    else wx.navigateTo({ url: "/pages/checkout/index", success: () => ui.toast("放进菜篮了") });
+    wx.navigateTo({ url: "/pages/checkout/index", success: () => ui.toast("已放入菜篮") });
   },
 
   // 分享这顿饭：盖着「已开饭」的小票，最上面是整桌照片
