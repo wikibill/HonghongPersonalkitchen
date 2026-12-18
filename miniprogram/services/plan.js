@@ -9,10 +9,11 @@
 const { createSharedDoc } = require("./shared-doc");
 const api = require("./api");
 const book = require("./book");
+const store = require("./store");
+const pantry = require("./pantry");
 const { newId } = require("../utils/id");
 const { normalizeOrder } = require("../utils/order");
-
-const ORDER_TAB_INDEX = 1; // 「点菜单」是第 2 个 Tab：下了单，角标显示这单几份
+const { buildShoppingList } = require("../utils/shopping");
 
 const clone = (data) => JSON.parse(JSON.stringify(data));
 
@@ -251,20 +252,40 @@ function removeExtra(key) {
   );
 }
 
-// 刷新「点菜单」Tab 上的数字角标：下了单才显示（这单几份）。还没下单时，点了几份写在菜单页底部的点菜栏上。
-// 只有当前在 Tab 页时才会生效，在详情页调用会静默失败，所以每个 Tab 页的 onShow 里都会再调一次。
-function updateBadge(value) {
+// 计算并刷新自定义 TabBar 角标：
+// - 点笺（index 1）：下单后显示高级黑棕色「已点」角标
+// - 买菜（index 2）：下单后立即显示待买食材数量角标，取消点单或买齐后消失
+// - 私厨（index 4）：家庭加入申请红点
+function computeTabState(value) {
   const p = value || doc.current();
-  const count = p.order ? getCount(p.items) : 0;
-  if (count > 0) {
-    wx.setTabBarBadge({
-      index: ORDER_TAB_INDEX,
-      text: count > 99 ? "99+" : String(count),
-      fail() {},
-    });
-  } else {
-    wx.removeTabBarBadge({ index: ORDER_TAB_INDEX, fail() {} });
+  const hasOrder = !!(p.order && getCount(p.items) > 0);
+  let shoppingBadge = "";
+  if (hasOrder) {
+    const dishes = store.listDishes();
+    const planned = dishes.filter((d) => p.items[d._id]).map((dish) => ({ dish, qty: p.items[dish._id] }));
+    const shopping = buildShoppingList(planned, p.checked, p.extras, pantry.getItems(), p.shoppingOverrides);
+    const unbought = Math.max(0, shopping.total - shopping.done);
+    if (unbought > 0) shoppingBadge = unbought > 99 ? "99+" : String(unbought);
   }
+  return {
+    orderedBadge: hasOrder,
+    shoppingBadge,
+    mineDot: book.requestCount() > 0,
+  };
+}
+
+function syncTabBar(page, selectedIndex, value) {
+  const target = page || (typeof getCurrentPages === "function" && getCurrentPages().slice(-1)[0]);
+  if (!target || typeof target.getTabBar !== "function") return;
+  const bar = target.getTabBar();
+  if (!bar) return;
+  const next = computeTabState(value);
+  if (typeof selectedIndex === "number") next.selected = selectedIndex;
+  bar.setData(next);
+}
+
+function updateBadge(value) {
+  syncTabBar(null, undefined, value);
 }
 
 module.exports = {
@@ -294,5 +315,6 @@ module.exports = {
   toggleShoppingOverride,
   addExtra,
   removeExtra,
+  syncTabBar,
   updateBadge: () => updateBadge(),
 };

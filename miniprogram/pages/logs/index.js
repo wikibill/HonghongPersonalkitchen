@@ -33,7 +33,7 @@ Page({
   },
 
   onShow() {
-    planService.updateBadge();
+    planService.syncTabBar(this, 3);
     bookService.updateDot();
     // 刚开完饭：直接看那一天，这一顿的每道菜盖个「已开饭」的章
     const fresh = mealService.takeFreshMeal();

@@ -26,7 +26,7 @@ Page({
   },
 
   onShow() {
-    planService.updateBadge();
+    planService.syncTabBar(this, 4);
     bookService.updateDot();
     this.refresh();
     dishService.refreshIfStale().then((changed) => {

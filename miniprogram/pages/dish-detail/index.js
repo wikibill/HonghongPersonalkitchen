@@ -77,20 +77,18 @@ Page({
   },
 
   onPlus() {
-    if (planService.getOrder()) {
-      ui.toast("本顿已下单，不可再加菜");
-      return;
-    }
     const isFirst = this.data.qty === 0;
     planService.add(this.data.dish._id);
     this.refreshQty();
     ui.buzz();
-    if (isFirst) wx.showToast({ title: "已加入菜篮", icon: "none" });
+    if (isFirst) wx.showToast({ title: planService.getOrder() ? "已加进本顿菜单" : "已加入菜篮", icon: "none" });
   },
 
   onMinus() {
-    if (planService.getOrder()) {
-      ui.toast("本顿已下单，不可修改已点菜品");
+    const order = planService.getOrder();
+    const minQty = (order && order.items && order.items[this.data.dish._id]) || 0;
+    if (minQty > 0 && this.data.qty <= minQty) {
+      ui.toast("已下单的菜品不可修改");
       return;
     }
     planService.remove(this.data.dish._id);
@@ -114,8 +112,14 @@ Page({
     const order = planService.getOrder();
     if (order) {
       if (!planService.getBasket()[id]) {
-        ui.toast("本顿已下单，不可再加菜");
-        return;
+        const ok = await ui.confirm({
+          title: "加菜一起做？",
+          content: `把「${this.data.dish.name}」加进点菜单 ${orderNoText(order.no)}，跟这顿的菜一起做`,
+          confirmText: "加菜",
+        });
+        if (!ok) return;
+        planService.add(id);
+        this.refreshQty();
       }
       wx.navigateTo({ url: `/pages/cook/index?from=basket&dish=${id}` });
       return;

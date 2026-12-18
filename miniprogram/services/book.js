@@ -267,11 +267,13 @@ function defaultBook() {
   return info.me.defaultBook;
 }
 
-// 「我的」Tab 上的小红点：你是本主的本本里有人申请加入
+// 「私厨」Tab 上的小红点：你是本主的本本里有人申请加入
 function updateDot() {
   const count = info.books.reduce((n, b) => n + (b.owner && Array.isArray(b.requests) ? b.requests.length : 0), 0);
-  if (count) wx.showTabBarRedDot({ index: MINE_TAB_INDEX, fail() {} });
-  else wx.hideTabBarRedDot({ index: MINE_TAB_INDEX, fail() {} });
+  const cur = typeof getCurrentPages === "function" && getCurrentPages().slice(-1)[0];
+  if (cur && typeof cur.getTabBar === "function" && cur.getTabBar()) {
+    cur.getTabBar().setData({ mineDot: count > 0 });
+  }
 }
 
 function requestCount() {

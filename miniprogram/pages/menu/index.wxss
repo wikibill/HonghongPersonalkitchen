@@ -3,6 +3,8 @@
   display: flex;
   flex-direction: column;
   height: 100vh;
+  padding-bottom: calc(102rpx + env(safe-area-inset-bottom));
+  box-sizing: border-box;
   background: var(--paper);
 }
 
@@ -475,7 +477,7 @@
   position: fixed;
   left: 32rpx;
   right: 32rpx;
-  bottom: 24rpx;
+  bottom: calc(126rpx + env(safe-area-inset-bottom));
   z-index: 40;
   display: flex;
   align-items: center;
@@ -545,7 +547,7 @@
 .fab-confirm {
   position: fixed;
   right: 32rpx;
-  bottom: 28rpx;
+  bottom: calc(130rpx + env(safe-area-inset-bottom));
   z-index: 40;
   display: flex;
   align-items: center;

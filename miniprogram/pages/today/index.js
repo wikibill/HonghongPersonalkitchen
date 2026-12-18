@@ -21,7 +21,7 @@ function rowOf({ dish, qty }) {
 }
 
 function ticketItems(ticket) {
-  return ticket.items.map((i) => ({ name: i.name, right: `×${i.qty}`, tag: "" }));
+  return ticket.items.map((i) => ({ name: i.name, right: `×${i.qty}`, tag: i.added ? "加" : "" }));
 }
 
 Page({
@@ -73,7 +73,7 @@ Page({
   },
 
   onShow() {
-    planService.updateBadge();
+    planService.syncTabBar(this, 1);
     bookService.updateDot();
     if (this.openingShare) return this.openingShare;
     this.refresh();
@@ -139,6 +139,30 @@ Page({
 
   onEditOrder() {
     wx.navigateTo({ url: "/pages/checkout/index?edit=1" });
+  },
+
+  async onCancelOrderAll() {
+    const plan = planService.getPlan();
+    const order = this.order;
+    const bookId = this.orderBookId || bookService.currentId();
+    if (!order && !this.data.items.length) return;
+    const ok = await ui.confirm({
+      title: "取消本次点单？",
+      content: "取消后将清空本顿已选菜品和买菜清单。",
+      confirmText: "取消点单",
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      await planService.clear(plan, bookId);
+      cookSession.clear(order, bookId);
+      planService.syncTabBar(this, 1);
+      ui.toast("已取消点单");
+    } catch (err) {
+      await ui.alert("没取消成", ui.errorText(err));
+      await planService.sync().catch(() => {});
+    }
+    return this.refresh();
   },
 
   async onCancelOrder() {

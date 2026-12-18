@@ -1,6 +1,6 @@
 .mine {
   min-height: 100vh;
-  padding: 28rpx 32rpx 72rpx;
+  padding: 28rpx 32rpx calc(160rpx + env(safe-area-inset-bottom));
   background: var(--paper);
   box-sizing: border-box;
 }

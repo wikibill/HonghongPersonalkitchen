@@ -50,7 +50,7 @@
       <view class="t-sub">{{ticket.meal}}{{ticket.peopleText ? ' · ' + ticket.peopleText : ''}}</view>
       <view class="t-items">
         <view wx:for="{{ticket.items}}" wx:key="_id" class="t-item" data-id="{{item._id}}" bindtap="onOpenDish" hover-class="tap-row" hover-stay-time="100">
-          <view class="t-dish">{{item.name}}</view>
+          <view class="t-dish">{{item.name}}<text wx:if="{{item.added}}" class="t-added">加</text></view>
           <text class="t-qty">×{{item.qty}}</text>
         </view>
       </view>
@@ -64,6 +64,9 @@
       <view class="t-act" bindtap="onSaveImage" hover-class="tap" hover-stay-time="100">存成图片</view>
       <view class="t-act" bindtap="onGoShopping" hover-class="tap" hover-stay-time="100">买菜</view>
       <view class="t-act" bindtap="onEditOrder" hover-class="tap" hover-stay-time="100">改一改</view>
+    </view>
+    <view class="t-cancel-wrap">
+      <view class="t-cancel-btn" bindtap="onCancelOrderAll" hover-class="tap" hover-stay-time="100">取消点单</view>
     </view>
   </block>
 

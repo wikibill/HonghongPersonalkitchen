@@ -1,0 +1,104 @@
+.tabbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 999;
+  display: flex;
+  align-items: stretch;
+  height: 102rpx;
+  padding-bottom: env(safe-area-inset-bottom);
+  background: #fcfbf8;
+  border-top: 1rpx solid #eae4d8;
+  box-sizing: content-box;
+}
+
+.tab-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-top: 6rpx;
+}
+
+.icon-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 50rpx;
+  height: 50rpx;
+}
+
+.tab-icon {
+  width: 46rpx;
+  height: 46rpx;
+}
+
+.tab-text {
+  margin-top: 4rpx;
+  font-family: "Songti SC", "STSong", "Noto Serif SC", serif;
+  font-size: 20rpx;
+  letter-spacing: 2rpx;
+  color: #8c857b;
+  line-height: 1.2;
+}
+
+.tab-item.active .tab-text {
+  color: #24211e;
+  font-weight: 600;
+}
+
+/* 点笺：高级黑棕色「已点」角标 */
+.badge-ordered {
+  position: absolute;
+  top: -8rpx;
+  left: 28rpx;
+  height: 30rpx;
+  padding: 0 10rpx;
+  border: 1rpx solid #5e4c40;
+  border-radius: 15rpx;
+  background: linear-gradient(135deg, #3f3229 0%, #241d18 100%);
+  color: #f7f2e8;
+  font-family: "Songti SC", "STSong", "Noto Serif SC", serif;
+  font-size: 17rpx;
+  font-weight: 600;
+  letter-spacing: 1rpx;
+  line-height: 28rpx;
+  white-space: nowrap;
+  box-shadow: 0 3rpx 8rpx rgba(36, 29, 24, 0.22);
+  box-sizing: border-box;
+}
+
+/* 买菜：待买食材数量角标 */
+.badge-count {
+  position: absolute;
+  top: -8rpx;
+  left: 30rpx;
+  min-width: 30rpx;
+  height: 30rpx;
+  padding: 0 8rpx;
+  border-radius: 15rpx;
+  background: #a8382b;
+  color: #ffffff;
+  font-family: "PingFang SC", -apple-system, sans-serif;
+  font-size: 18rpx;
+  font-weight: 600;
+  line-height: 30rpx;
+  text-align: center;
+  white-space: nowrap;
+  box-shadow: 0 3rpx 8rpx rgba(168, 56, 43, 0.28);
+  box-sizing: border-box;
+}
+
+/* 私厨：极克制小红点 */
+.badge-dot {
+  position: absolute;
+  top: 0;
+  right: -4rpx;
+  width: 14rpx;
+  height: 14rpx;
+  border-radius: 50%;
+  background: #a8382b;
+}

@@ -1,0 +1,21 @@
+<view class="tabbar">
+  <view
+    wx:for="{{list}}"
+    wx:key="pagePath"
+    class="tab-item {{selected === index ? 'active' : ''}}"
+    data-path="{{item.pagePath}}"
+    data-index="{{index}}"
+    bindtap="onSwitch"
+  >
+    <view class="icon-wrap">
+      <image class="tab-icon" src="{{selected === index ? item.selectedIconPath : item.iconPath}}" mode="aspectFit" />
+      <!-- 点笺：高级黑棕色「已点」角标 -->
+      <view wx:if="{{index === 1 && orderedBadge}}" class="badge-ordered">已点</view>
+      <!-- 买菜：待买食材数量角标 -->
+      <view wx:if="{{index === 2 && shoppingBadge}}" class="badge-count">{{shoppingBadge}}</view>
+      <!-- 私厨：家庭申请红点 -->
+      <view wx:if="{{index === 4 && mineDot}}" class="badge-dot"></view>
+    </view>
+    <text class="tab-text">{{item.text}}</text>
+  </view>
+</view>

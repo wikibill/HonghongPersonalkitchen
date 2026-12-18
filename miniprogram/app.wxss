@@ -874,6 +874,12 @@ button::after {
   color: var(--cinnabar);
 }
 
+.stepper-btn.picked-btn.locked {
+  border-color: #3f3229;
+  background: #3f3229;
+  color: #f7f2e8;
+}
+
 .stepper-btn.minus {
   border: 1rpx solid var(--divider);
   background: var(--surface);

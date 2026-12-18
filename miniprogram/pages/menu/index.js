@@ -28,6 +28,7 @@ Page({
     flyers: [],
     basketByCat: {},
     ordered: false,
+    orderedItems: {},
     showCart: false,
     cartClosing: false,
     cartItems: [],
@@ -78,12 +79,12 @@ Page({
   },
 
   onShow() {
+    planService.syncTabBar(this, 0);
     if (this.dataVersion !== undefined && this.dataVersion !== dishService.getVersion()) {
       this.loadData();
     } else if (this.allDishes) {
       this.applyBasket(planService.getBasket());
     }
-    planService.updateBadge();
     bookService.updateDot();
     if (this.dataVersion !== undefined) {
       dishService.refreshIfStale().then((changed) => {
@@ -234,10 +235,6 @@ Page({
   },
 
   onPlus(e) {
-    if (planService.getOrder()) {
-      ui.toast("本顿已下单，不可再加菜");
-      return;
-    }
     const id = e.currentTarget.dataset.id;
     if (this.data.basket[id] > 0) return;
     this.launchFlyCard(id);
@@ -245,11 +242,12 @@ Page({
   },
 
   onMinus(e) {
-    if (planService.getOrder()) {
-      ui.toast("本顿已下单，不可修改已点菜品");
+    const id = e.currentTarget.dataset.id;
+    const order = planService.getOrder();
+    if (order && order.items && order.items[id] > 0) {
+      ui.toast("已下单的菜品不可修改");
       return;
     }
-    const id = e.currentTarget.dataset.id;
     let basket = this.data.basket;
     while (basket[id] > 0) {
       basket = planService.remove(id);
@@ -326,19 +324,18 @@ Page({
   noop() {},
 
   onCartPlus(e) {
-    if (planService.getOrder()) {
-      ui.toast("本顿已下单，不可再加菜");
-      return;
-    }
     this.applyBasket(planService.add(e.currentTarget.dataset.id));
   },
 
   onCartMinus(e) {
-    if (planService.getOrder()) {
-      ui.toast("本顿已下单，不可修改已点菜品");
+    const id = e.currentTarget.dataset.id;
+    const order = planService.getOrder();
+    const minQty = (order && order.items && order.items[id]) || 0;
+    if (minQty > 0 && (this.data.basket[id] || 0) <= minQty) {
+      ui.toast("已下单的菜品不可修改");
       return;
     }
-    this.applyBasket(planService.remove(e.currentTarget.dataset.id));
+    this.applyBasket(planService.remove(id));
   },
 
   async onClearCart() {
@@ -368,7 +365,15 @@ Page({
       }
     });
     const basketCount = planService.getCount(basket);
-    this.setData({ basket, basketCount, basketByCat, ordered: !!planService.getOrder() });
+    const order = planService.getOrder();
+    this.setData({
+      basket,
+      basketCount,
+      basketByCat,
+      ordered: !!order,
+      orderedItems: (order && order.items) || {},
+    });
+    planService.syncTabBar(this, 0);
     if (this.data.showCart) {
       if (basketCount) this.setData({ cartItems: this.cartItemsOf(basket) });
       else this.onCloseCart();

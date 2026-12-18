@@ -1,5 +1,5 @@
 .shopping-page {
-  padding: 20rpx 24rpx 48rpx;
+  padding: 20rpx 24rpx calc(150rpx + env(safe-area-inset-bottom));
 }
 
 .shopping-page .card {

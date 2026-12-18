@@ -33,6 +33,7 @@
     "navigationBarTextStyle": "black"
   },
   "tabBar": {
+    "custom": true,
     "color": "#8C857B",
     "selectedColor": "#24211E",
     "backgroundColor": "#FCFBF8",

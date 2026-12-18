@@ -18,7 +18,7 @@ Page({
   },
 
   onShow() {
-    planService.updateBadge();
+    planService.syncTabBar(this, 2);
     bookService.updateDot();
     this.refresh();
     dishService.refreshIfStale().then((changed) => {
@@ -51,6 +51,7 @@ Page({
     const hasContent = planned.length > 0 || shopping.extras.length > 0;
     const dishesSummary = planned.length ? `本次点菜：${planned.map((p) => p.dish.name).join("、")}` : "";
     this.setData({ hasContent, dishesSummary, shopping });
+    planService.syncTabBar(this, 2);
   },
 
   onToggleItem(e) {
