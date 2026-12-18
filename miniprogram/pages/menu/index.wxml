@@ -1,0 +1,154 @@
+<import src="/templates/dish-card.wxml" />
+
+<view class="menu-page">
+  <view class="header">
+    <view wx:if="{{!searchOpen && !searching}}" class="masthead">
+      <view class="brand" bindtap="onOpenBooks" hover-class="tap" hover-stay-time="100">
+        <view class="brand-row">
+          <text class="brand-title">{{book.family ? book.shortName : '鸿鸿小私厨'}}</text>
+          <view class="css-caret"></view>
+        </view>
+        <view class="brand-sub">今日时令 · 现点现做</view>
+      </view>
+      <view class="header-actions">
+        <view class="icon-btn" aria-role="button" aria-label="搜索菜品" bindtap="onOpenSearch" hover-class="tap" hover-stay-time="100">
+          <view class="line-search"></view>
+        </view>
+        <view class="icon-btn" aria-role="button" aria-label="新菜" bindtap="onAddDish" hover-class="tap" hover-stay-time="100">
+          <view class="line-plus"></view>
+        </view>
+      </view>
+    </view>
+
+    <view wx:else class="search-row">
+      <view class="search-box">
+        <view class="line-search sm"></view>
+        <input class="search-input" value="{{keyword}}" focus="{{searchOpen}}" placeholder="搜菜名、原料或风味"
+               placeholder-class="search-placeholder" confirm-type="search" bindinput="onSearchInput" />
+        <view wx:if="{{keyword}}" class="search-clear hit" bindtap="onClearSearch" hover-class="tap" hover-stay-time="100"><view class="css-close"></view></view>
+      </view>
+      <view class="search-cancel" bindtap="onCloseSearch" hover-class="tap" hover-stay-time="100">取消</view>
+    </view>
+  </view>
+
+  <scroll-view wx:if="{{searching}}" class="search-list" scroll-y>
+    <view wx:if="{{!searchResults.length}}" class="search-empty">
+      <view>未找到「{{keyword}}」</view>
+      <view class="search-wish" bindtap="onWishFromSearch" hover-class="tap" hover-stay-time="100">记入想吃清单</view>
+    </view>
+    <block wx:for="{{searchResults}}" wx:key="_id">
+      <template is="dishCard" data="{{dish: item, basket: basket, broken: broken}}" />
+    </block>
+  </scroll-view>
+
+  <view class="body {{searching ? 'is-hidden' : ''}}">
+    <block wx:if="{{status === 'loading'}}">
+      <view class="cat-list">
+        <view wx:for="{{[1, 2, 3, 4]}}" wx:key="*this" class="sk-cat"><view class="sk sk-cat-bar"></view></view>
+      </view>
+      <view class="dish-list">
+        <view class="section">
+          <view class="sk sk-title"></view>
+          <view wx:for="{{[1, 2, 3, 4]}}" wx:key="*this" class="dish-card">
+            <view class="sk cover"></view>
+            <view class="dish-info">
+              <view class="sk sk-line"></view>
+              <view class="sk sk-line short"></view>
+            </view>
+          </view>
+        </view>
+      </view>
+    </block>
+
+    <view wx:elif="{{status === 'error'}}" class="state">
+      <view class="empty-title">暂未读到膳谱</view>
+      <view class="empty-desc">{{errorText}}</view>
+      <view class="btn-primary" bindtap="onRetry" hover-class="tap" hover-stay-time="100">重试</view>
+      <view class="btn-outline" bindtap="onDiagnose" hover-class="tap" hover-stay-time="100">检查云开发</view>
+    </view>
+
+    <view wx:elif="{{status === 'welcome'}}" class="state">
+      <view class="empty-title">欢迎来到鸿鸿小私厨</view>
+      <view class="empty-desc">膳谱尚未添菜</view>
+      <view class="btn-primary" bindtap="onImportSamples" hover-class="tap" hover-stay-time="100">放入示例菜</view>
+      <view class="btn-outline" bindtap="onStartEmpty" hover-class="tap" hover-stay-time="100">直接开始</view>
+    </view>
+
+    <block wx:else>
+      <scroll-view class="cat-list" scroll-y scroll-into-view="cat-{{activeId}}" scroll-with-animation>
+        <view class="cat-wrap">
+          <view wx:for="{{categories}}" wx:key="_id" id="cat-{{item._id}}"
+                class="cat-item {{item._id === activeId ? 'active' : ''}}"
+                data-id="{{item._id}}" bindtap="onTapCategory" hover-class="tap-row" hover-stay-time="100">
+            <text class="cat-name">{{item.name}}</text>
+            <view wx:if="{{basketByCat[item._id]}}" class="cat-count">{{basketByCat[item._id]}}</view>
+          </view>
+        </view>
+      </scroll-view>
+
+      <scroll-view class="dish-list" scroll-y scroll-top="{{scrollTop}}"
+                   refresher-enabled refresher-background="#F7F4EE" refresher-triggered="{{refreshing}}"
+                   bindrefresherrefresh="onPullRefresh">
+        <view wx:if="{{activeSection}}" class="section page-sheet {{flipAnim}}">
+          <view class="section-head">
+            <view class="section-title">{{activeSection.name}}</view>
+            <text class="section-meta">{{activeSection.dishes.length}} 道</text>
+          </view>
+          <view wx:if="{{!activeSection.dishes.length}}" class="section-empty" data-id="{{activeSection._id}}" bindtap="onAddDish" hover-class="tap" hover-stay-time="100">
+            此栏暂无菜品，<text class="section-add">点击新增</text>
+          </view>
+          <block wx:for="{{activeSection.dishes}}" wx:key="_id">
+            <template is="dishCard" data="{{dish: item, basket: basket, broken: broken}}" />
+          </block>
+          <view class="list-end">— 本页已尽 —</view>
+        </view>
+      </scroll-view>
+    </block>
+  </view>
+
+  <view wx:if="{{!basketCount}}" class="basket-bar idle" bindtap="onOpenCart" hover-class="tap" hover-stay-time="100">
+    <view class="basket-icon">
+      <view class="line-bowl"></view>
+    </view>
+    <text class="basket-text">尚未点菜</text>
+  </view>
+
+  <view wx:else id="fab-confirm" class="fab-confirm" bindtap="onGoToday" hover-class="tap" hover-stay-time="100">
+    <text class="fab-text">{{ordered ? '看点菜单' : '点好了'}}</text>
+    <view class="fab-badge">{{basketCount}}</view>
+  </view>
+
+  <view wx:for="{{flyers}}" wx:key="key" class="fly-card {{item.go ? 'go' : ''}}"
+        style="left:{{item.x}}px;top:{{item.y}}px;width:{{item.w}}px;height:{{item.h}}px;transform:{{item.go ? 'translate3d(' + item.dx + 'px,' + item.dy + 'px,0) scale(0.14)' : 'translate3d(0,0,0) scale(1)'}};">
+    <cloud-image wx:if="{{item.cover && !broken[item.cover]}}" class="cover" src="{{item.cover}}" mode="aspectFill" />
+    <view wx:else class="cover cover-placeholder">{{item.initial}}</view>
+    <view class="dish-info">
+      <view class="dish-name">{{item.name}}</view>
+    </view>
+  </view>
+</view>
+
+<view wx:if="{{showCart}}" class="sheet-mask {{cartClosing ? 'closing' : ''}}" bindtap="onCloseCart">
+  <view class="sheet cart-sheet" catchtap="noop">
+    <view class="cart-head">
+      <text class="sheet-title">已选菜品 · {{basketCount}} 道</text>
+      <text class="cart-clear hit" bindtap="onClearCart">清空</text>
+    </view>
+    <scroll-view scroll-y class="cart-list">
+      <view wx:for="{{cartItems}}" wx:key="_id" class="cart-row">
+        <cloud-image wx:if="{{item.cover && !broken[item.cover]}}" class="cart-thumb" src="{{item.cover}}" mode="aspectFill"
+                     data-src="{{item.cover}}" binderror="onCoverError" />
+        <view wx:else class="cart-thumb cart-thumb-empty">{{item.initial}}</view>
+        <view class="cart-name">{{item.name}}<text wx:if="{{item.added}}" class="cart-added">加</text></view>
+        <view class="stepper">
+          <view class="stepper-btn minus" data-id="{{item._id}}" bindtap="onCartMinus" hover-class="tap" hover-stay-time="100">−</view>
+          <text class="stepper-num">{{item.qty}}</text>
+          <view class="stepper-btn plus" data-id="{{item._id}}" bindtap="onCartPlus" hover-class="tap" hover-stay-time="100">+</view>
+        </view>
+      </view>
+    </scroll-view>
+    <view class="btn-primary cart-go" bindtap="onGoToday" hover-class="tap" hover-stay-time="100">{{ordered ? '查看点菜单' : '去下单'}}</view>
+  </view>
+</view>
+
+<book-sheet show="{{showBooks}}" bind:close="onCloseBooks" bind:switch="onBookSwitched" />

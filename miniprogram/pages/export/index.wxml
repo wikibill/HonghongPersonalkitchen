@@ -1,0 +1,47 @@
+<view class="export">
+  <view class="card">
+    <view wx:if="{{bookName}}" class="para">正在备份「{{bookName}}」</view>
+    <view wx:else class="para">备份当前小本本</view>
+    <view class="hint">文件包含菜谱、记录、菜篮、库存和想吃清单。要带走原图，请勾选照片。</view>
+  </view>
+
+  <view wx:if="{{summary}}" class="card">
+    <view class="row"><text>分类</text><text class="row-value">{{summary.categoryCount}} 个</text></view>
+    <view class="row"><text>菜谱</text><text class="row-value">{{summary.dishCount}} 道</text></view>
+    <view class="row"><text>做菜记录</text><text class="row-value">{{summary.logCount}} 条</text></view>
+    <view class="row" bindtap="onTogglePhotos" hover-class="tap-row" hover-stay-time="100">
+      <view class="option">
+        <view class="checkbox {{withPhotos ? 'on' : ''}}"><view wx:if="{{withPhotos}}" class="css-check sm"></view></view>
+        <text>照片也一起打包（{{summary.photoCount}} 张）</text>
+      </view>
+    </view>
+    <view class="hint">不带照片时文件很小；带上照片会大一些，生成也要等一会儿。</view>
+  </view>
+
+  <view class="card">
+    <view class="step">
+      <view class="step-no">1</view>
+      <view class="step-main">
+        <view class="step-title">生成备份文件</view>
+        <view wx:if="{{status === 'working'}}" class="step-desc">{{progress}}</view>
+        <view wx:elif="{{status === 'ready'}}" class="step-desc ok">
+          已生成：{{file.sizeText}}{{withPhotos ? '，带了 ' + file.photoCount + ' 张照片' : ''}}{{file.failedPhotos ? '（' + file.failedPhotos + ' 张没下载下来）' : ''}}
+        </view>
+      </view>
+      <view class="btn-mid step-btn {{status === 'working' ? 'disabled' : ''}}" bindtap="onBuild" hover-class="tap" hover-stay-time="100">{{status === 'ready' ? '重新生成' : '生成'}}</view>
+    </view>
+    <view wx:for="{{file.warnings}}" wx:key="key" class="hint">{{item.text}}</view>
+    <view class="step">
+      <view class="step-no">2</view>
+      <view class="step-main">
+        <view class="step-title">存起来</view>
+        <view class="step-desc">发到「文件传输助手」最方便；在聊天里点开文件，右上角「…」可以存到手机{{canSaveToDisk ? '。在电脑上可以直接存到电脑' : ''}}</view>
+      </view>
+    </view>
+    <view class="save-actions">
+      <view class="btn-mid main save-btn {{status === 'ready' ? '' : 'disabled'}}" bindtap="onSend" hover-class="tap" hover-stay-time="100">发到微信</view>
+      <view wx:if="{{canSaveToDisk}}" class="btn-mid save-btn {{status === 'ready' ? '' : 'disabled'}}" bindtap="onSaveToDisk" hover-class="tap" hover-stay-time="100">存到电脑</view>
+      <view wx:if="{{!withPhotos}}" class="btn-mid save-btn {{status === 'ready' ? '' : 'disabled'}}" bindtap="onCopy" hover-class="tap" hover-stay-time="100">复制成文字</view>
+    </view>
+  </view>
+</view>

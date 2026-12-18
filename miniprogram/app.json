@@ -1,0 +1,74 @@
+{
+  "pages": [
+    "pages/menu/index",
+    "pages/today/index",
+    "pages/logs/index",
+    "pages/mine/index",
+    "pages/dish-detail/index",
+    "pages/dish-edit/index",
+    "pages/categories/index",
+    "pages/cook/index",
+    "pages/log-edit/index",
+    "pages/checkout/index",
+    "pages/order-note/index",
+    "pages/meal/index",
+    "pages/orders/index",
+    "pages/stats/index",
+    "pages/export/index",
+    "pages/import/index",
+    "pages/book/index",
+    "pages/join/index",
+    "pages/book-new/index",
+    "pages/backup/index",
+    "pages/pantry/index",
+    "pages/wishes/index",
+    "pages/wish-edit/index"
+  ],
+  "window": {
+    "backgroundColor": "#F7F4EE",
+    "backgroundTextStyle": "dark",
+    "navigationBarBackgroundColor": "#F7F4EE",
+    "navigationBarTitleText": "鸿鸿小私厨",
+    "navigationBarTextStyle": "black"
+  },
+  "tabBar": {
+    "color": "#8C857B",
+    "selectedColor": "#24211E",
+    "backgroundColor": "#FCFBF8",
+    "borderStyle": "white",
+    "list": [
+      {
+        "pagePath": "pages/menu/index",
+        "text": "膳谱",
+        "iconPath": "images/tabbar/menu.png",
+        "selectedIconPath": "images/tabbar/menu-active.png"
+      },
+      {
+        "pagePath": "pages/today/index",
+        "text": "点笺",
+        "iconPath": "images/tabbar/today.png",
+        "selectedIconPath": "images/tabbar/today-active.png"
+      },
+      {
+        "pagePath": "pages/logs/index",
+        "text": "食记",
+        "iconPath": "images/tabbar/logs.png",
+        "selectedIconPath": "images/tabbar/logs-active.png"
+      },
+      {
+        "pagePath": "pages/mine/index",
+        "text": "私厨",
+        "iconPath": "images/tabbar/mine.png",
+        "selectedIconPath": "images/tabbar/mine-active.png"
+      }
+    ]
+  },
+  "usingComponents": {
+    "cloud-image": "/components/cloud-image/index",
+    "dish-picker": "/components/dish-picker/index",
+    "book-sheet": "/components/book-sheet/index"
+  },
+  "sitemapLocation": "sitemap.json",
+  "style": "v2",
+  "lazyCodeLoading": "requiredComponents"
+}

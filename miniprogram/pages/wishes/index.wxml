@@ -1,0 +1,22 @@
+<view wx:if="{{loaded && !list.length}}" class="empty">
+  <image class="empty-img" src="/images/empty/wish.png" />
+  <view class="empty-title">暂无想吃的菜</view>
+  <view class="empty-desc">记下想学的新菜</view>
+  <view class="btn-primary" bindtap="onAdd" hover-class="tap" hover-stay-time="100">记一道</view>
+</view>
+
+<view wx:elif="{{loaded}}" class="wishes">
+  <view class="add" bindtap="onAdd" hover-class="tap" hover-stay-time="100">＋ 记一个想吃的</view>
+  <view wx:for="{{list}}" wx:key="key" class="wish" data-key="{{item.key}}" bindtap="onOpen" hover-class="tap-card" hover-stay-time="100">
+    <cloud-image wx:if="{{item.photo}}" class="wish-photo" src="{{item.photo}}" mode="aspectFill" />
+    <view wx:else class="wish-photo wish-photo-empty">{{item.initial}}</view>
+    <view class="wish-info">
+      <view class="wish-name">{{item.name}}</view>
+      <view wx:if="{{item.note}}" class="wish-note">{{item.note}}</view>
+      <view class="wish-foot">
+        <text class="wish-day">{{item.dayText}}</text>
+        <view class="pill pri hit" data-key="{{item.key}}" catchtap="onLearn" hover-class="tap" hover-stay-time="100" hover-stop-propagation>开始学</view>
+      </view>
+    </view>
+  </view>
+</view>

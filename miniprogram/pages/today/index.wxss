@@ -1,0 +1,578 @@
+.today {
+  padding: 20rpx 24rpx 40rpx;
+}
+
+/* 下单前底部有下单栏，留出位置 */
+.today.has-bar {
+  padding-bottom: 160rpx;
+}
+
+.today .card {
+  margin: 0 0 20rpx;
+}
+
+.empty-orders {
+  margin-top: 32rpx;
+  font-size: var(--fs-sub);
+  color: var(--wood);
+}
+
+/* 最上面：这一页在做什么 + 点菜单记录 */
+.top-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 4rpx 4rpx 16rpx;
+}
+
+.top-title {
+  font-size: var(--fs-title);
+  font-weight: 700;
+}
+
+.top-link {
+  font-size: var(--fs-small);
+  color: var(--wood);
+}
+
+
+/* ---------- 点了菜、还没下单：菜篮里的菜（只能看） ---------- */
+
+.o-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 4rpx;
+}
+
+.o-title {
+  font-size: var(--fs-title);
+  font-weight: 700;
+}
+
+.o-link {
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--wood);
+}
+
+.o-row {
+  display: flex;
+  align-items: center;
+  padding: 16rpx 0;
+  border-bottom: 2rpx solid var(--line);
+}
+
+.o-row:last-child {
+  border-bottom: none;
+}
+
+.o-thumb {
+  flex-shrink: 0;
+  width: 88rpx;
+  height: 88rpx;
+  border-radius: 14rpx;
+}
+
+.o-thumb-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--apricot);
+  color: var(--wood);
+  font-size: 36rpx;
+  font-weight: 700;
+}
+
+.o-info {
+  flex: 1;
+  min-width: 0;
+  margin: 0 16rpx 0 20rpx;
+}
+
+.o-name {
+  font-size: var(--fs-body);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.o-meta {
+  font-size: var(--fs-tiny);
+  color: var(--text-3);
+}
+
+.o-qty {
+  flex-shrink: 0;
+  font-family: Menlo, Consolas, monospace;
+  font-size: var(--fs-body);
+  color: var(--text-2);
+}
+
+.o-tip {
+  padding-top: 16rpx;
+  font-size: var(--fs-small);
+  color: var(--text-3);
+}
+
+.o-nodish {
+  font-size: var(--fs-sub);
+  color: var(--text-2);
+}
+
+/* 底部下单栏（Tab 页里 fixed 的底边就在 Tab 栏上面） */
+.order-bar {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  padding: 16rpx 24rpx;
+  background: #fff;
+  box-shadow: 0 -4rpx 20rpx rgba(59, 59, 66, 0.06);
+}
+
+.order-bar-text {
+  flex: 1;
+  min-width: 0;
+  margin-right: 20rpx;
+  font-size: var(--fs-small);
+  color: var(--text-2);
+}
+
+.order-btn {
+  flex-shrink: 0;
+  padding: 0 64rpx;
+}
+
+.order-bar-link {
+  flex: 1;
+  min-width: 0;
+  margin-right: 20rpx;
+  font-size: var(--fs-sub);
+  color: var(--text-2);
+  text-decoration: underline;
+}
+
+/* ---------- 下单以后：点菜单（小票） ---------- */
+
+/* 点菜单的日子过了还没开饭 */
+.banner {
+  margin-bottom: 20rpx;
+  padding: 24rpx 28rpx;
+  border: 1rpx solid rgba(168, 56, 43, 0.3);
+  border-radius: 16rpx;
+  background: var(--surface);
+}
+
+.banner-text {
+  font-size: var(--fs-body);
+  font-weight: 600;
+}
+
+.banner-acts {
+  display: flex;
+  margin-top: 16rpx;
+}
+
+.banner-btn {
+  margin-right: 16rpx;
+}
+
+.ticket {
+  position: relative;
+  padding: 28rpx 32rpx 32rpx;
+  border: 1rpx solid var(--divider);
+  border-radius: 16rpx;
+  background: var(--surface-pure);
+}
+
+.t-top {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--fs-tiny);
+  color: var(--text-3);
+}
+
+.t-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-top: 8rpx;
+}
+
+.t-name {
+  font-size: 34rpx;
+  font-weight: 700;
+}
+
+.t-no {
+  font-family: Menlo, Consolas, monospace;
+  font-size: var(--fs-sub);
+  color: var(--wood);
+}
+
+.t-sub {
+  margin-top: 4rpx;
+  font-size: var(--fs-small);
+  color: var(--text-2);
+}
+
+.t-items {
+  margin: 20rpx 0 16rpx;
+  padding: 12rpx 0;
+  border-top: 2rpx dashed var(--divider);
+  border-bottom: 2rpx dashed var(--divider);
+}
+
+.t-item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 10rpx 0;
+}
+
+.t-dish {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-body);
+}
+
+.t-added {
+  margin-left: 10rpx;
+  padding: 0 8rpx;
+  border-radius: 6rpx;
+  background: var(--apricot);
+  color: var(--wood);
+  font-size: var(--fs-tiny);
+}
+
+.t-qty {
+  flex-shrink: 0;
+  margin-left: 16rpx;
+  font-family: Menlo, Consolas, monospace;
+  font-size: var(--fs-sub);
+  color: var(--text-2);
+}
+
+.t-note {
+  margin-top: 4rpx;
+  padding-right: 150rpx;
+  font-size: var(--fs-small);
+  line-height: 1.6;
+  color: var(--text-2);
+}
+
+/* 斜着盖的红色印章 */
+.t-stamp {
+  position: absolute;
+  right: 32rpx;
+  bottom: 36rpx;
+  padding: 2rpx 16rpx;
+  border: 4rpx solid var(--danger);
+  border-radius: 12rpx;
+  color: var(--danger);
+  font-size: var(--fs-sub);
+  font-weight: 700;
+  letter-spacing: 4rpx;
+  opacity: 0.85;
+  transform: rotate(-12deg);
+}
+
+/* 刚下的单：章盖下来（stamp-in 在 app.wxss；落下那一刻是 index.js 的 STAMP_HIT_MS） */
+.t-stamp.stamp-in {
+  animation: stamp-in 0.5s 0.15s both;
+}
+
+.t-actions {
+  display: flex;
+  margin: 16rpx 0 20rpx;
+}
+
+/* 中按钮（跟 app.wxss 的 .btn-mid 一个样子）。「发给 TA」是 <button open-type="share">，要去掉按钮自带的样式
+   （按钮自带的样式选择器比较具体，这里多写一层 .t-actions 才压得住） */
+.t-actions .t-act {
+  flex: 1;
+  width: auto;
+  height: 64rpx;
+  margin: 0;
+  padding: 0;
+  border: 2rpx solid var(--pan);
+  border-radius: 32rpx;
+  background: transparent;
+  color: var(--pan);
+  font-size: var(--fs-sub);
+  font-weight: normal;
+  line-height: 60rpx;
+  text-align: center;
+}
+
+.t-actions .t-act + .t-act {
+  margin-left: 12rpx;
+}
+
+.t-actions .t-act.pri {
+  border-color: var(--yolk);
+  background: var(--yolk);
+  font-weight: 600;
+}
+
+/* ---------- 买菜清单 ---------- */
+
+.shopping {
+  margin: 0 0 20rpx;
+}
+
+.shop-fold {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-top: 12rpx;
+  font-size: var(--fs-small);
+  color: var(--text-3);
+}
+
+.shop-fold-up {
+  margin-top: 16rpx;
+  text-align: center;
+  font-size: var(--fs-small);
+  color: var(--text-3);
+}
+
+.shopping-head {
+  display: flex;
+  align-items: center;
+}
+
+.shopping-title {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  font-size: var(--fs-title);
+  font-weight: 700;
+}
+
+.shop-copy {
+  display: flex;
+  align-items: center;
+  margin-left: 24rpx;
+  padding: 6rpx 18rpx;
+  border: 2rpx solid var(--line);
+  border-radius: 24rpx;
+  font-size: var(--fs-small);
+  color: var(--text-2);
+}
+
+.shopping-progress {
+  font-size: 24rpx;
+  color: var(--scallion);
+}
+
+.shop-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 12rpx;
+}
+
+.shopping-hint {
+  font-size: var(--fs-tiny);
+  line-height: 1.6;
+  color: var(--text-3);
+}
+
+.shop-filter {
+  flex-shrink: 0;
+  margin-left: 12rpx;
+}
+
+.shop-empty {
+  padding-top: 16rpx;
+  font-size: var(--fs-small);
+  color: var(--text-3);
+}
+
+.shop-group {
+  margin-top: 20rpx;
+}
+
+.shop-label {
+  padding-bottom: 6rpx;
+  font-size: 24rpx;
+  color: var(--wood);
+}
+
+.shop-label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.shop-all {
+  flex-shrink: 0;
+  margin-left: 16rpx;
+  font-size: 24rpx;
+  color: var(--wood);
+  text-decoration: underline;
+}
+
+.shop-row {
+  display: flex;
+  align-items: center;
+  padding: 16rpx 0;
+  border-bottom: 2rpx solid var(--line);
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 40rpx;
+  height: 40rpx;
+  margin-right: 20rpx;
+  border: 3rpx solid var(--divider);
+  border-radius: 50%;
+  text-align: center;
+  font-size: 24rpx;
+  font-weight: 700;
+  line-height: 36rpx;
+  color: #fff;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+.shop-row.done .check {
+  border-color: var(--scallion);
+  background: var(--scallion);
+}
+
+.shop-row.part .check {
+  border-color: var(--apricot);
+  background: var(--apricot);
+  color: var(--wood);
+}
+
+/* 勾上的那一下：勾弹一下 */
+.check.pop {
+  animation: check-pop 0.3s ease-out;
+}
+
+@keyframes check-pop {
+  0% {
+    transform: scale(0.6);
+  }
+  60% {
+    transform: scale(1.18);
+  }
+}
+
+.shop-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.shop-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.shop-name {
+  min-width: 0;
+  font-size: 28rpx;
+  word-break: break-all;
+  transition: color 0.2s;
+}
+
+.shop-amount {
+  max-width: 60%;
+  margin-left: 16rpx;
+  font-size: 26rpx;
+  text-align: right;
+  word-break: break-all;
+  color: var(--text-2);
+}
+
+.shop-partial {
+  margin-top: 4rpx;
+  font-size: var(--fs-tiny);
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
+.shop-left {
+  margin-left: 12rpx;
+  font-weight: 600;
+  color: var(--wood);
+}
+
+.shop-dishes {
+  margin-top: 2rpx;
+  font-size: 22rpx;
+  color: var(--text-3);
+}
+
+.shop-flag {
+  margin-right: 10rpx;
+  padding: 0 8rpx;
+  border-radius: 6rpx;
+  background: var(--cinnabar-tint);
+  color: var(--danger);
+}
+
+/* 买到了：变淡、划掉 */
+.shop-row.done .shop-name,
+.shop-row.done .shop-amount {
+  color: var(--text-3);
+  text-decoration: line-through;
+}
+
+/* 行尾的库存和本次采购操作 */
+.shop-act {
+  flex-shrink: 0;
+  margin-left: 16rpx;
+}
+
+.shop-remove {
+  flex-shrink: 0;
+  width: 56rpx;
+  text-align: center;
+  font-size: 36rpx;
+  color: var(--text-3);
+}
+
+.shop-add {
+  padding: 20rpx 0 4rpx;
+  font-size: 26rpx;
+  color: var(--wood);
+}
+
+/* 家里有的 */
+.stock-row {
+  display: flex;
+  align-items: center;
+  padding: 12rpx 0;
+  border-bottom: 2rpx solid var(--line);
+  font-size: 26rpx;
+  color: var(--text-2);
+}
+
+.stock-main {
+  flex: 1;
+  min-width: 0;
+  word-break: break-all;
+}
+
+.stock-amount {
+  font-size: 24rpx;
+  color: var(--text-3);
+}
+
+.pantry-link {
+  margin-top: 24rpx;
+  text-align: center;
+  font-size: 24rpx;
+  color: var(--wood);
+}

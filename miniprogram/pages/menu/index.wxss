@@ -1,0 +1,677 @@
+.menu-page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background: var(--paper);
+}
+
+/* ---------- 顶部极简画册抬头 ---------- */
+
+.header {
+  flex-shrink: 0;
+  padding: 18rpx 32rpx 22rpx;
+  background: var(--paper);
+  border-bottom: 1rpx solid var(--divider);
+}
+
+.masthead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 76rpx;
+}
+
+.brand {
+  min-width: 0;
+  flex: 1;
+}
+
+.brand-row {
+  display: flex;
+  align-items: baseline;
+}
+
+.brand-title {
+  max-width: 420rpx;
+  overflow: hidden;
+  font-family: var(--font-serif);
+  font-size: 38rpx;
+  font-weight: 600;
+  letter-spacing: 3rpx;
+  line-height: 1.25;
+  color: var(--ink);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.brand-caret {
+  margin-left: 10rpx;
+  font-size: 20rpx;
+  color: var(--ink-2);
+}
+
+.brand-sub {
+  margin-top: 6rpx;
+  font-family: var(--font-sans);
+  font-size: 22rpx;
+  letter-spacing: 3rpx;
+  color: var(--ink-2);
+}
+
+.header-actions {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+}
+
+.icon-btn + .icon-btn {
+  margin-left: 20rpx;
+}
+
+.icon-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 68rpx;
+  height: 68rpx;
+  border: 1rpx solid var(--divider);
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+/* 极简单色细线搜索图标 */
+.line-search {
+  position: relative;
+  width: 24rpx;
+  height: 24rpx;
+  border: 2.5rpx solid var(--ink);
+  border-radius: 50%;
+  transform: translate(-2rpx, -2rpx);
+}
+
+.line-search::after {
+  content: "";
+  position: absolute;
+  right: -7rpx;
+  bottom: -6rpx;
+  width: 10rpx;
+  height: 2.5rpx;
+  border-radius: 2rpx;
+  background: var(--ink);
+  transform: rotate(45deg);
+}
+
+.line-search.sm {
+  flex-shrink: 0;
+  width: 20rpx;
+  height: 20rpx;
+  border-width: 2rpx;
+  border-color: var(--ink-2);
+}
+
+.line-search.sm::after {
+  right: -6rpx;
+  bottom: -5rpx;
+  width: 8rpx;
+  height: 2rpx;
+  background: var(--ink-2);
+}
+
+/* 极简单色细线新增图标 */
+.line-plus {
+  position: relative;
+  width: 26rpx;
+  height: 26rpx;
+}
+
+.line-plus::before,
+.line-plus::after {
+  content: "";
+  position: absolute;
+  top: 12rpx;
+  left: 0;
+  width: 26rpx;
+  height: 2.5rpx;
+  border-radius: 2rpx;
+  background: var(--ink);
+}
+
+.line-plus::after {
+  transform: rotate(90deg);
+}
+
+/* 展开态搜索行 */
+.search-row {
+  display: flex;
+  align-items: center;
+  min-height: 76rpx;
+}
+
+.search-box {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  height: 70rpx;
+  padding: 0 24rpx;
+  background: var(--surface-pure);
+  border: 1rpx solid var(--divider);
+  border-radius: 35rpx;
+}
+
+.search-input {
+  flex: 1;
+  height: 70rpx;
+  margin: 0 16rpx;
+  font-family: var(--font-sans);
+  font-size: 26rpx;
+  color: var(--ink);
+}
+
+.search-placeholder {
+  color: var(--ink-3);
+}
+
+.search-clear {
+  flex-shrink: 0;
+  font-size: 32rpx;
+  line-height: 1;
+  color: var(--ink-2);
+}
+
+.search-cancel {
+  flex-shrink: 0;
+  margin-left: 24rpx;
+  font-size: 26rpx;
+  color: var(--ink-2);
+}
+
+/* ---------- 搜索结果 ---------- */
+
+.search-list {
+  flex: 1;
+  height: 0;
+  padding: 24rpx 24rpx 160rpx;
+}
+
+.search-empty {
+  padding: 120rpx 0;
+  text-align: center;
+  font-size: var(--fs-sub);
+  color: var(--ink-2);
+}
+
+.search-wish {
+  display: inline-block;
+  margin-top: 28rpx;
+  padding: 16rpx 32rpx;
+  border: 1rpx solid var(--divider);
+  border-radius: 40rpx;
+  background: var(--surface-pure);
+  font-size: var(--fs-sub);
+  color: var(--ink);
+}
+
+/* ---------- 极简双栏主体（左侧无厚重底色 + 右侧呼吸感画册列表） ---------- */
+
+.body {
+  flex: 1;
+  width: 100%;
+  height: 0;
+  display: flex;
+  overflow: hidden;
+}
+
+.is-hidden {
+  display: none !important;
+}
+
+/* 读取中 / 读取失败 / 首次使用 */
+.state {
+  flex: 1;
+  padding: 120rpx 56rpx 0;
+  text-align: center;
+}
+
+.sk-cat {
+  padding: 32rpx 28rpx;
+}
+
+.sk-cat-bar {
+  height: 26rpx;
+}
+
+.sk-title {
+  width: 140rpx;
+  height: 30rpx;
+  margin: 28rpx 4rpx 20rpx;
+}
+
+.sk-line {
+  height: 28rpx;
+  margin-top: 8rpx;
+}
+
+.sk-line.short {
+  width: 55%;
+  margin-top: 20rpx;
+}
+
+.state .btn-primary,
+.state .btn-outline {
+  width: 440rpx;
+  margin: 40rpx auto 0;
+}
+
+.state .btn-outline {
+  margin-top: 24rpx;
+}
+
+.state-hint {
+  margin-top: 48rpx;
+  font-size: 22rpx;
+  line-height: 1.6;
+  color: var(--ink-3);
+}
+
+/* 左侧极简分类栏：宽 168rpx，无厚重底色，分类均匀撑满整个边栏高度 */
+.cat-list {
+  flex-shrink: 0;
+  width: 168rpx;
+  height: 100%;
+  background: transparent;
+  border-right: 1rpx solid var(--divider);
+  box-sizing: border-box;
+}
+
+.cat-wrap {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  padding: 8rpx 0 132rpx;
+  box-sizing: border-box;
+}
+
+.cat-item {
+  position: relative;
+  flex: 1;
+  min-height: 88rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12rpx 14rpx;
+  text-align: center;
+  font-family: var(--font-sans);
+  font-size: 25rpx;
+  line-height: 1.35;
+  color: var(--ink-2);
+  box-sizing: border-box;
+}
+
+.cat-item.active {
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: 27rpx;
+  font-weight: 600;
+}
+
+/* 选中分类左侧 4rpx 居中朱砂竖条 */
+.cat-item.active::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 4rpx;
+  height: 40rpx;
+  margin-top: -20rpx;
+  border-radius: 0 4rpx 4rpx 0;
+  background: var(--cinnabar);
+}
+
+/* 分类已选数量：极小朱砂红角标 */
+.cat-count {
+  position: absolute;
+  top: 50%;
+  right: 8rpx;
+  min-width: 28rpx;
+  height: 28rpx;
+  margin-top: -34rpx;
+  padding: 0 6rpx;
+  border-radius: 14rpx;
+  background: var(--cinnabar);
+  color: #ffffff;
+  font-family: var(--font-sans);
+  font-size: 18rpx;
+  font-weight: 500;
+  line-height: 28rpx;
+}
+
+.dish-list {
+  flex: 1;
+  width: calc(100% - 168rpx);
+  min-width: 0;
+  height: 100%;
+  perspective: 1400rpx;
+  box-sizing: border-box;
+}
+
+.section {
+  width: 100%;
+  padding: 0 20rpx;
+  box-sizing: border-box;
+}
+
+.page-sheet {
+  transform-origin: left center;
+  backface-visibility: hidden;
+}
+
+.page-sheet.flip-next-1 {
+  animation: page-flip-next-1 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.page-sheet.flip-next-2 {
+  animation: page-flip-next-2 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.page-sheet.flip-prev-1 {
+  animation: page-flip-prev-1 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.page-sheet.flip-prev-2 {
+  animation: page-flip-prev-2 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes page-flip-next-1 {
+  0% {
+    opacity: 0;
+    transform: rotateY(-14deg) translateX(36rpx);
+  }
+  100% {
+    opacity: 1;
+    transform: rotateY(0deg) translateX(0);
+  }
+}
+
+@keyframes page-flip-next-2 {
+  0% {
+    opacity: 0;
+    transform: rotateY(-14deg) translateX(36rpx);
+  }
+  100% {
+    opacity: 1;
+    transform: rotateY(0deg) translateX(0);
+  }
+}
+
+@keyframes page-flip-prev-1 {
+  0% {
+    opacity: 0;
+    transform: rotateY(14deg) translateX(-36rpx);
+  }
+  100% {
+    opacity: 1;
+    transform: rotateY(0deg) translateX(0);
+  }
+}
+
+@keyframes page-flip-prev-2 {
+  0% {
+    opacity: 0;
+    transform: rotateY(14deg) translateX(-36rpx);
+  }
+  100% {
+    opacity: 1;
+    transform: rotateY(0deg) translateX(0);
+  }
+}
+
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 28rpx 4rpx 18rpx;
+}
+
+.section-title {
+  font-family: var(--font-serif);
+  font-size: 32rpx;
+  font-weight: 600;
+  letter-spacing: 2rpx;
+  color: var(--ink);
+}
+
+.section-meta {
+  font-family: var(--font-serif);
+  font-size: 22rpx;
+  letter-spacing: 2rpx;
+  color: var(--ink-3);
+}
+
+.section-empty {
+  padding: 20rpx 4rpx 30rpx;
+  font-size: 24rpx;
+  color: var(--ink-3);
+}
+
+.section-add {
+  color: var(--cinnabar);
+}
+
+.list-end {
+  padding: 28rpx 0 180rpx;
+  text-align: center;
+  font-family: var(--font-serif);
+  font-size: 22rpx;
+  letter-spacing: 4rpx;
+  color: var(--ink-3);
+}
+
+/* ---------- 底部悬浮状态：未点菜「尚未点菜」固定栏 / 点菜后右下角「点好了」按钮 ---------- */
+
+.basket-bar {
+  position: fixed;
+  left: 32rpx;
+  right: 32rpx;
+  bottom: 24rpx;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 96rpx;
+  padding: 0 36rpx;
+  border-radius: 48rpx;
+  background: var(--ink);
+  box-shadow: 0 12rpx 32rpx rgba(36, 33, 30, 0.16);
+}
+
+.basket-icon {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48rpx;
+  height: 48rpx;
+  opacity: 0.72;
+}
+
+/* 极简单色细线碗盅图标 */
+.line-bowl {
+  position: relative;
+  width: 36rpx;
+  height: 20rpx;
+  margin-top: 8rpx;
+  border: 2.5rpx solid #fcfbf8;
+  border-top-width: 2rpx;
+  border-radius: 4rpx 4rpx 18rpx 18rpx;
+}
+
+.line-bowl::before {
+  content: "";
+  position: absolute;
+  top: -10rpx;
+  left: 50%;
+  width: 14rpx;
+  height: 6rpx;
+  margin-left: -7rpx;
+  border: 2rpx solid #fcfbf8;
+  border-bottom: none;
+  border-radius: 8rpx 8rpx 0 0;
+}
+
+.line-bowl::after {
+  content: "";
+  position: absolute;
+  bottom: -6rpx;
+  left: 50%;
+  width: 18rpx;
+  height: 2.5rpx;
+  margin-left: -9rpx;
+  border-radius: 2rpx;
+  background: #fcfbf8;
+}
+
+.basket-text {
+  margin-left: 18rpx;
+  font-family: var(--font-sans);
+  font-size: 26rpx;
+  letter-spacing: 2rpx;
+  color: rgba(252, 251, 248, 0.85);
+}
+
+/* 已点菜态：隐藏底部固定栏，仅在右下角悬浮朱砂红「点好了」确定按钮 */
+.fab-confirm {
+  position: fixed;
+  right: 32rpx;
+  bottom: 28rpx;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  height: 92rpx;
+  padding: 0 36rpx 0 40rpx;
+  border-radius: 46rpx;
+  background: var(--cinnabar);
+  color: #ffffff;
+  box-shadow: 0 12rpx 32rpx rgba(168, 56, 43, 0.32);
+}
+
+.fab-text {
+  font-family: var(--font-serif);
+  font-size: 30rpx;
+  font-weight: 600;
+  letter-spacing: 3rpx;
+  color: #ffffff;
+}
+
+.fab-badge {
+  min-width: 36rpx;
+  height: 36rpx;
+  margin-left: 14rpx;
+  padding: 0 10rpx;
+  border-radius: 18rpx;
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+  font-family: var(--font-sans);
+  font-size: 22rpx;
+  font-weight: 600;
+  line-height: 36rpx;
+  text-align: center;
+}
+
+/* ---------- 菜品卡片缩小飞入「点好了」特效 ---------- */
+
+.fly-card {
+  position: fixed;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  padding: 24rpx;
+  border: 1rpx solid rgba(168, 56, 43, 0.45);
+  border-radius: 16rpx;
+  background: var(--surface-pure);
+  box-shadow: 0 12rpx 32rpx rgba(36, 33, 30, 0.14);
+  box-sizing: border-box;
+  pointer-events: none;
+  opacity: 0.96;
+  transform-origin: center center;
+  transition: transform 0.44s cubic-bezier(0.32, 0.04, 0.2, 1), opacity 0.44s ease-in;
+  overflow: hidden;
+}
+
+.fly-card.go {
+  opacity: 0.15;
+}
+
+/* ---------- 菜篮抽屉 ---------- */
+
+.cart-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.cart-clear {
+  font-size: var(--fs-small);
+  color: var(--ink-2);
+}
+
+.cart-hint {
+  margin-bottom: 8rpx;
+}
+
+.cart-list {
+  max-height: 55vh;
+}
+
+.cart-row {
+  display: flex;
+  align-items: center;
+  padding: 18rpx 0;
+  border-bottom: 1rpx solid var(--divider);
+}
+
+.cart-thumb {
+  flex-shrink: 0;
+  width: 80rpx;
+  height: 80rpx;
+  border-radius: 12rpx;
+  background: var(--sand);
+}
+
+.cart-thumb-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1rpx solid var(--divider);
+  background: var(--sand);
+  color: var(--ink-2);
+  font-family: var(--font-serif);
+  font-size: 32rpx;
+  font-weight: 500;
+}
+
+.cart-name {
+  flex: 1;
+  min-width: 0;
+  margin: 0 16rpx 0 20rpx;
+  overflow: hidden;
+  font-family: var(--font-serif);
+  font-size: var(--fs-body);
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.cart-added {
+  margin-left: 8rpx;
+  font-family: var(--font-sans);
+  font-size: var(--fs-tiny);
+  font-weight: 600;
+  color: var(--cinnabar);
+}
+
+.cart-go {
+  margin-top: 24rpx;
+}

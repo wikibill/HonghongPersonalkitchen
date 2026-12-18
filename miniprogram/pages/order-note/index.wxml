@@ -1,0 +1,74 @@
+<view class="note-page">
+  <!-- 点菜笺主体：居中宣纸暖白卡片（占屏约 65%-70% 高度）+ 外细内极细中式双线边框 -->
+  <view class="note-card {{ready ? 'stamped-shake' : ''}}">
+    <view class="note-inner">
+      <!-- 笺头区域 -->
+      <view class="note-head">
+        <view class="note-title">{{note.kitchenName}}</view>
+        <view class="note-subtitle">今 日 膳 单</view>
+        <view class="note-meta">{{note.metaLine}}</view>
+      </view>
+
+      <view class="note-dash"></view>
+
+      <!-- 菜品清单区（flex: 1 撑开修长呼吸感） -->
+      <view class="note-list">
+        <view wx:for="{{note.items}}" wx:key="_id" class="note-item">
+          <view class="note-row">
+            <text class="note-dish">{{item.name}}</text>
+            <view class="note-dots"></view>
+            <text class="note-qty">{{item.qtyText}}</text>
+          </view>
+          <view wx:if="{{item.remark}}" class="note-item-remark">{{item.remark}}</view>
+        </view>
+        <view wx:if="{{note.orderRemark}}" class="note-order-remark">口味备注：{{note.orderRemark}}</view>
+      </view>
+
+      <view class="note-line"></view>
+
+      <!-- 笺尾与温情彩蛋：全宋体舒展排版，突出「X道」 -->
+      <view class="note-foot">
+        <view class="foot-row count-row">
+          <text class="foot-label">菜品总计</text>
+          <view class="foot-value count-value">
+            <text class="count-prefix">共计</text>
+            <text class="count-num">{{note.countBig}}</text>
+          </view>
+        </view>
+        <view class="foot-row">
+          <text class="foot-label">合　　计</text>
+          <text class="foot-value">爱意结算</text>
+        </view>
+        <view class="foot-row">
+          <text class="foot-label">预计出餐</text>
+          <text class="foot-value">{{note.etaText}}</text>
+        </view>
+
+        <view class="note-blessing">灶火已起，静候佳肴</view>
+      </view>
+
+      <!-- 放大版厨师接单朱砂方印（144rpx × 144rpx，田字格竖排「大厨已接」） -->
+      <view wx:if="{{ready}}" class="chef-seal">
+        <view class="seal-inner">
+          <view class="seal-col">
+            <text class="seal-char">已</text>
+            <text class="seal-char">接</text>
+          </view>
+          <view class="seal-col">
+            <text class="seal-char">大</text>
+            <text class="seal-char">厨</text>
+          </view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 底部操作区：置于点菜笺之外，仅保留两个极简胶囊按钮 -->
+  <view class="note-actions">
+    <view class="action-btn secondary" bindtap="onAddMore" hover-class="tap" hover-stay-time="100">再加一道</view>
+    <view class="action-btn primary" bindtap="onSaveNote" hover-class="tap" hover-stay-time="100">{{saving ? '正在绘笺…' : '保存点菜笺'}}</view>
+  </view>
+
+  <!-- 离屏画布：用于绘制高清竖版点菜笺长图并保存/发给家人 -->
+  <canvas type="2d" id="note-canvas" class="ticket-canvas" />
+</view>

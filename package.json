@@ -1,0 +1,18 @@
+{
+  "name": "honghong-personal-kitchen",
+  "version": "1.0.0",
+  "private": true,
+  "description": "鸿鸿小私厨：新中式极简美学家庭私房菜微信小程序（原生小程序 + 微信云开发）",
+  "license": "MIT",
+  "repository": "github:wikibill/HonghongPersonalkitchen",
+  "scripts": {
+    "test": "node tests/check.js",
+    "icons": "node scripts/build-icons.mjs"
+  },
+  "devDependencies": {
+    "sharp": "^0.35.5"
+  },
+  "engines": {
+    "node": ">=20.9"
+  }
+}

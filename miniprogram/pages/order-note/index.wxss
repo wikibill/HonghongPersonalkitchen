@@ -1,0 +1,318 @@
+.note-page {
+  min-height: 100vh;
+  padding: 44rpx 0 calc(56rpx + env(safe-area-inset-bottom));
+  background: var(--paper);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-sizing: border-box;
+}
+
+/* ---------- 点菜笺主体：宣纸暖白，高度占屏幕 65%-70% + 外细内极细双线边框 ---------- */
+
+.note-card {
+  width: 640rpx;
+  min-height: 67vh;
+  padding: 8rpx;
+  background: var(--surface);
+  border: 1rpx solid #dcd5c7;
+  box-shadow: 0 12rpx 40rpx rgba(36, 33, 30, 0.06);
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+}
+
+/* 印章落下瞬间（300ms 延迟 + 320ms 落印）极轻微 1-2px 纸面压印反馈 */
+.note-card.stamped-shake {
+  animation: paper-thud 0.18s ease-out 0.62s both;
+}
+
+@keyframes paper-thud {
+  0% {
+    transform: translateY(0);
+  }
+  45% {
+    transform: translateY(2rpx);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+.note-inner {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 64rpx 48rpx 68rpx;
+  border: 1rpx solid var(--divider);
+  background: var(--surface);
+  box-sizing: border-box;
+}
+
+/* ---------- 笺头区域 ---------- */
+
+.note-head {
+  flex-shrink: 0;
+  text-align: center;
+}
+
+.note-title {
+  font-family: var(--font-serif);
+  font-size: 42rpx;
+  font-weight: 600;
+  letter-spacing: 8rpx;
+  text-indent: 8rpx;
+  line-height: 1.3;
+  color: var(--ink);
+}
+
+.note-subtitle {
+  margin-top: 12rpx;
+  font-family: var(--font-serif);
+  font-size: 22rpx;
+  letter-spacing: 6rpx;
+  text-indent: 6rpx;
+  color: var(--ink-2);
+}
+
+.note-meta {
+  margin-top: 22rpx;
+  font-family: var(--font-sans);
+  font-size: 22rpx;
+  letter-spacing: 1rpx;
+  color: var(--ink-2);
+}
+
+.note-dash {
+  flex-shrink: 0;
+  margin: 40rpx 0 38rpx;
+  border-top: 1rpx dashed var(--divider);
+}
+
+.note-line {
+  flex-shrink: 0;
+  margin: 40rpx 0 42rpx;
+  border-top: 1rpx solid var(--divider);
+}
+
+/* ---------- 菜品清单区（自然舒展撑开卡片高度） ---------- */
+
+.note-list {
+  flex: 1;
+  min-height: 200rpx;
+}
+
+.note-item {
+  margin-bottom: 28rpx;
+}
+
+.note-item:last-child {
+  margin-bottom: 0;
+}
+
+.note-row {
+  display: flex;
+  align-items: baseline;
+}
+
+.note-dish {
+  flex-shrink: 0;
+  max-width: 340rpx;
+  font-family: var(--font-serif);
+  font-size: 30rpx;
+  font-weight: 500;
+  letter-spacing: 1rpx;
+  line-height: 1.5;
+  color: var(--ink);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.note-dots {
+  flex: 1;
+  min-width: 24rpx;
+  height: 1rpx;
+  margin: 0 18rpx 8rpx;
+  border-bottom: 1rpx dotted #ddd6c8;
+}
+
+.note-qty {
+  flex-shrink: 0;
+  font-family: var(--font-serif);
+  font-size: 26rpx;
+  letter-spacing: 2rpx;
+  color: var(--ink-2);
+}
+
+.note-item-remark {
+  margin-top: 6rpx;
+  padding-left: 20rpx;
+  font-family: var(--font-sans);
+  font-size: 22rpx;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+.note-order-remark {
+  margin-top: 28rpx;
+  padding: 14rpx 20rpx;
+  border-left: 2rpx solid var(--divider);
+  font-family: var(--font-sans);
+  font-size: 22rpx;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+
+/* ---------- 笺尾与温情彩蛋（全宋体舒展排版 + 放大「X道」） ---------- */
+
+.note-foot {
+  flex-shrink: 0;
+  padding-right: 156rpx;
+  font-family: var(--font-serif);
+}
+
+.foot-row {
+  display: flex;
+  align-items: baseline;
+  margin-bottom: 24rpx;
+  font-family: var(--font-serif);
+  font-size: 26rpx;
+  line-height: 1.65;
+  letter-spacing: 2rpx;
+}
+
+.foot-row.count-row {
+  margin-bottom: 28rpx;
+}
+
+.foot-label {
+  flex-shrink: 0;
+  width: 144rpx;
+  color: var(--ink-2);
+}
+
+.foot-value {
+  flex: 1;
+  min-width: 0;
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.count-value {
+  display: flex;
+  align-items: baseline;
+}
+
+.count-prefix {
+  font-size: 26rpx;
+  color: var(--ink-2);
+}
+
+.count-num {
+  margin-left: 10rpx;
+  font-family: var(--font-serif);
+  font-size: 44rpx;
+  font-weight: 700;
+  letter-spacing: 4rpx;
+  line-height: 1.1;
+  color: var(--ink);
+}
+
+.note-blessing {
+  margin-top: 44rpx;
+  font-family: var(--font-serif);
+  font-size: 25rpx;
+  letter-spacing: 5rpx;
+  color: var(--ink-2);
+}
+
+/* ---------- 放大版厨师接单朱砂方印（144rpx × 144rpx，纯 CSS 落印动效） ---------- */
+
+.chef-seal {
+  position: absolute;
+  right: 34rpx;
+  bottom: 44rpx;
+  width: 144rpx;
+  height: 144rpx;
+  padding: 6rpx;
+  border: 4rpx solid var(--cinnabar);
+  border-radius: 6rpx;
+  box-sizing: border-box;
+  pointer-events: none;
+  animation: seal-stamp 0.35s cubic-bezier(0.22, 1, 0.36, 1) 0.3s both;
+}
+
+.seal-inner {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  border: 1.5rpx solid rgba(168, 56, 43, 0.72);
+  border-radius: 2rpx;
+  box-sizing: border-box;
+}
+
+.seal-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.seal-char {
+  font-family: var(--font-serif);
+  font-size: 42rpx;
+  font-weight: 700;
+  line-height: 1.12;
+  color: var(--cinnabar);
+}
+
+@keyframes seal-stamp {
+  0% {
+    opacity: 0;
+    transform: scale(2.4) rotate(-22deg);
+  }
+  100% {
+    opacity: 0.85;
+    transform: scale(1) rotate(-12deg);
+  }
+}
+
+/* ---------- 底部操作区（置于卡片之外） ---------- */
+
+.note-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 640rpx;
+  margin-top: 48rpx;
+  box-sizing: border-box;
+}
+
+.action-btn {
+  height: 88rpx;
+  border-radius: 44rpx;
+  font-family: var(--font-sans);
+  font-size: 28rpx;
+  font-weight: 500;
+  letter-spacing: 2rpx;
+  line-height: 86rpx;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.action-btn.secondary {
+  width: 240rpx;
+  border: 1rpx solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+}
+
+.action-btn.primary {
+  width: 372rpx;
+  border: 1rpx solid var(--ink);
+  background: var(--ink);
+  color: #fcfbf8;
+}
